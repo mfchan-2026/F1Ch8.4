@@ -1296,7 +1296,7 @@
       // ---------- QUESTION GENERATOR ----------
       function makeTranslate(hOnly, vOnly, both, minMag = 1) {
         let dx = 0, dy = 0;
-        const pick = () => (minMag >= 3 ? randMinAbs(3, 6) : randNonZero(-5, 5));
+        const pick = () => (minMag >= 5 ? randMinAbs(5, 7) : (minMag >= 4 ? randMinAbs(4, 6) : (minMag >= 3 ? randMinAbs(3, 6) : randNonZero(-5, 5))));
         if (both) {
           dx = pick();
           dy = pick();
@@ -1318,11 +1318,11 @@
         const letter = LINE_LETTERS[randInt(0, LINE_LETTERS.length - 1)];
         const isH = Math.random() < 0.5;
         if (isH) {
-          const k = randNonZero(-3, 3);
+          const k = randNonZero(-2, 2);
           const throughX = randNonZero(-4, 4);
           return { type: "reflect", axis: "h", k, through: { x: throughX, y: k }, name: letter };
         } else {
-          const h = randNonZero(-3, 3);
+          const h = randNonZero(-2, 2);
           const throughY = randNonZero(-4, 4);
           return { type: "reflect", axis: "v", h, through: { x: h, y: throughY }, name: letter };
         }
@@ -1346,7 +1346,7 @@
         for (let attempt = 0; attempt < 240; attempt++) {
           if (stage === 1) {
             const p = { x: randNonZero(-7, 7), y: randNonZero(-7, 7) };
-            const s = qNum <= 6 ? makeTranslate(qNum % 2 === 1, qNum % 2 === 0, false, 3) : makeTranslate(false, false, true, 3);
+            const s = qNum <= 6 ? makeTranslate(qNum % 2 === 1, qNum % 2 === 0, false, 5) : makeTranslate(false, false, true, 5);
             const pPrime = applyStep(p, s);
             if (inBounds(pPrime) && !samePt(p, pPrime)) {
               return { stage, qNum, showGrid, mode: "forward", kind: "translate", start: p, target: pPrime, steps: [s], p1: null };
@@ -1355,10 +1355,10 @@
           if (stage === 2) {
             const s = makeReflect(qNum >= 6);
             const p = { x: randNonZero(-7, 7), y: randNonZero(-7, 7) };
-            if (s.axis === "x" && Math.abs(p.y) < 3) continue;
-            if (s.axis === "y" && Math.abs(p.x) < 3) continue;
-            if (s.axis === "h" && Math.abs(p.y - s.k) < 3) continue;
-            if (s.axis === "v" && Math.abs(p.x - s.h) < 3) continue;
+            if (s.axis === "x" && Math.abs(p.y) < 4) continue;
+            if (s.axis === "y" && Math.abs(p.x) < 4) continue;
+            if (s.axis === "h" && Math.abs(p.y - s.k) < 4) continue;
+            if (s.axis === "v" && Math.abs(p.x - s.h) < 4) continue;
             const pPrime = applyStep(p, s);
             if (inBounds(pPrime) && !samePt(p, pPrime)) {
               return { stage, qNum, showGrid, mode: "forward", kind: "reflect", start: p, target: pPrime, steps: [s], p1: null };
@@ -1366,7 +1366,7 @@
           }
           if (stage === 3) {
             const s = makeRotate();
-            const p = { x: randNonZero(-7, 7), y: randNonZero(-7, 7) };
+            const p = { x: randMinAbs(4, 7), y: randMinAbs(4, 7) };
             const pPrime = applyStep(p, s);
             if (inBounds(pPrime) && !samePt(p, pPrime)) {
               return { stage, qNum, showGrid, mode: "forward", kind: "rotate", start: p, target: pPrime, steps: [s], p1: null };
@@ -1377,25 +1377,25 @@
               const p = { x: randNonZero(-6, 6), y: randNonZero(-6, 6) };
               const c = qNum % 3;
               let s1, s2;
-              if (c === 1) { s1 = makeTranslate(false, false, false, 3); s2 = makeReflect(false); }
+              if (c === 1) { s1 = makeTranslate(false, false, false, 5); s2 = makeReflect(false); }
               else if (c === 2) { s1 = makeReflect(false); s2 = makeRotate(); }
-              else { s1 = makeTranslate(false, false, false, 3); s2 = makeRotate(); }
-              if (s1.type === "reflect" && s1.axis === "x" && Math.abs(p.y) < 3) continue;
-              if (s1.type === "reflect" && s1.axis === "y" && Math.abs(p.x) < 3) continue;
+              else { s1 = makeTranslate(false, false, false, 5); s2 = makeRotate(); }
+              if (s1.type === "reflect" && s1.axis === "x" && Math.abs(p.y) < 4) continue;
+              if (s1.type === "reflect" && s1.axis === "y" && Math.abs(p.x) < 4) continue;
               const p1 = applyStep(p, s1);
-              if (s2.type === "reflect" && s2.axis === "x" && Math.abs(p1.y) < 3) continue;
-              if (s2.type === "reflect" && s2.axis === "y" && Math.abs(p1.x) < 3) continue;
+              if (s2.type === "reflect" && s2.axis === "x" && Math.abs(p1.y) < 4) continue;
+              if (s2.type === "reflect" && s2.axis === "y" && Math.abs(p1.x) < 4) continue;
               const pPrime = applyStep(p1, s2);
               if (inBounds(p1) && inBounds(pPrime) && !samePt(p, p1) && !samePt(p1, pPrime) && !samePt(p, pPrime)) {
                 return { stage, qNum, showGrid, mode: "forward", kind: "combined", start: p, target: pPrime, steps: [s1, s2], p1 };
               }
             } else {
               const p = { x: randNonZero(-6, 6), y: randNonZero(-6, 6) };
-              const s = qNum % 3 === 0 ? makeTranslate(false, false, true, 3) : (qNum % 3 === 1 ? makeReflect(true) : makeRotate());
-              if (s.axis === "x" && Math.abs(p.y) < 3) continue;
-              if (s.axis === "y" && Math.abs(p.x) < 3) continue;
-              if (s.axis === "h" && Math.abs(p.y - s.k) < 3) continue;
-              if (s.axis === "v" && Math.abs(p.x - s.h) < 3) continue;
+              const s = qNum % 3 === 0 ? makeTranslate(false, false, true, 5) : (qNum % 3 === 1 ? makeReflect(true) : makeRotate());
+              if (s.axis === "x" && Math.abs(p.y) < 4) continue;
+              if (s.axis === "y" && Math.abs(p.x) < 4) continue;
+              if (s.axis === "h" && Math.abs(p.y - s.k) < 4) continue;
+              if (s.axis === "v" && Math.abs(p.x - s.h) < 4) continue;
               const pPrime = applyStep(p, s);
               if (inBounds(pPrime) && !samePt(p, pPrime)) {
                 // Reverse: given pPrime, find original p
@@ -1404,7 +1404,7 @@
             }
           }
         }
-        return { stage, qNum, showGrid, mode: "forward", kind: "translate", start: { x: 2, y: 1 }, target: { x: 5, y: 1 }, steps: [{ type: "translate", dx: 3, dy: 0 }], p1: null };
+        return { stage, qNum, showGrid, mode: "forward", kind: "translate", start: { x: 2, y: 1 }, target: { x: 6, y: 1 }, steps: [{ type: "translate", dx: 4, dy: 0 }], p1: null };
       }
 
       // ---------- TEXT FORMATTERS ----------
@@ -1847,28 +1847,45 @@
 
             if (dx !== 0 && dy !== 0) {
               // Two-segment L-shaped dashed arrow: horizontal first, then vertical
-              const midX = toSvgX(startPt.x + dx);
-              const midY = toSvgY(startPt.y);
               const px = toSvgX(startPt.x);
               const py = toSvgY(startPt.y);
-              const tx = toSvgX(endPt.x);
+              const midX = toSvgX(startPt.x + dx);
+              const midY = py;
+              const tx = midX;
               const ty = toSvgY(endPt.y);
-              el("line", { x1: px, y1: py, x2: midX, y2: midY, stroke: "#16a34a", "stroke-width": "2.4", "stroke-dasharray": "5,4", "marker-end": "url(#arrSol)" }, g);
-              el("line", { x1: midX, y1: midY, x2: tx, y2: ty, stroke: "#16a34a", "stroke-width": "2.4", "stroke-dasharray": "5,4", "marker-end": "url(#arrSol)" }, g);
 
-              // Horizontal equation label
-              const hLabelY = dy > 0 ? midY + 17 : midY - 9;
+              el("line", {
+                x1: px, y1: py, x2: midX, y2: midY,
+                stroke: "#16a34a", "stroke-width": "2.4", "stroke-dasharray": "5,4",
+                "marker-end": "url(#arrSol)"
+              }, g);
+              el("line", {
+                x1: midX, y1: midY, x2: tx, y2: ty,
+                stroke: "#16a34a", "stroke-width": "2.4", "stroke-dasharray": "5,4",
+                "marker-end": "url(#arrSol)"
+              }, g);
+
+              // Horizontal equation label: place on the OPPOSITE vertical side of the P/P′ label
+              const pPlaceBelow = startPt.y >= 7;
+              let hLabelY = pPlaceBelow ? midY - 10 : midY + 18;
+              if (Math.abs(hLabelY - toSvgY(0)) < 14) {
+                hLabelY = dy > 0 ? midY - 10 : midY + 18;
+              }
               el("text", {
                 x: (px + midX) / 2, y: hLabelY, class: "hint-label-top",
                 fill: "#15803d", "font-size": "11.5", "font-weight": "900", "text-anchor": "middle", style: haloStyle
               }, g).textContent = fmtEq(startPt.x, dx, startPt.x + dx);
 
-              // Vertical equation label (auto-flip to left if corner is near right edge)
+              // Vertical equation label: auto-flip to left if near right edge or just left of y-axis/origin O
               const midCoordX = startPt.x + dx;
-              const placeLeft = midCoordX >= 5 || (dx < 0 && midCoordX > -5);
+              const placeLeft = midCoordX >= 5 || (midCoordX < 0 && midCoordX >= -3);
               const vLabelX = placeLeft ? midX - 10 : midX + 10;
+              let vLabelY = (midY + ty) / 2 + 4;
+              if (Math.abs(vLabelY - toSvgY(0)) < 14) {
+                vLabelY = dy > 0 ? toSvgY(0) - 14 : toSvgY(0) + 18;
+              }
               el("text", {
-                x: vLabelX, y: (midY + ty) / 2 + 4, class: "hint-label-top",
+                x: vLabelX, y: vLabelY, class: "hint-label-top",
                 fill: "#15803d", "font-size": "11.5", "font-weight": "900",
                 "text-anchor": placeLeft ? "end" : "start", style: haloStyle
               }, g).textContent = fmtEq(startPt.y, dy, endPt.y);
@@ -1880,15 +1897,25 @@
               el("line", { x1: px, y1: py, x2: tx, y2: ty, stroke: "#16a34a", "stroke-width": "2.4", "stroke-dasharray": "5,4", "marker-end": "url(#arrSol)" }, g);
 
               if (dx !== 0) {
-                const hLabelY = startPt.y >= 7 ? py + 18 : py - 10;
+                // Place horizontal equation on the OPPOSITE vertical side of P/P′ labels
+                const pPlaceBelow = startPt.y >= 7;
+                let hLabelY = pPlaceBelow ? py - 10 : py + 18;
+                if (Math.abs(hLabelY - toSvgY(0)) < 14) {
+                  hLabelY = pPlaceBelow ? py - 10 : py + 22;
+                }
                 el("text", {
                   x: (px + tx) / 2, y: hLabelY, class: "hint-label-top",
                   fill: "#15803d", "font-size": "11.5", "font-weight": "900", "text-anchor": "middle", style: haloStyle
                 }, g).textContent = fmtEq(startPt.x, dx, endPt.x);
               } else if (dy !== 0) {
-                const placeLeft = startPt.x >= 4;
+                const pPlaceLeft = startPt.x >= 5 || (startPt.x < 0 && startPt.x >= -2);
+                const placeLeft = !pPlaceLeft;
+                let vLabelY = (py + ty) / 2 + 4;
+                if (Math.abs(vLabelY - toSvgY(0)) < 14) {
+                  vLabelY = dy > 0 ? toSvgY(0) - 14 : toSvgY(0) + 18;
+                }
                 el("text", {
-                  x: px + (placeLeft ? -10 : 10), y: (py + ty) / 2 + 4, class: "hint-label-top",
+                  x: px + (placeLeft ? -10 : 10), y: vLabelY, class: "hint-label-top",
                   fill: "#15803d", "font-size": "11.5", "font-weight": "900",
                   "text-anchor": placeLeft ? "end" : "start", style: haloStyle
                 }, g).textContent = fmtEq(startPt.y, dy, endPt.y);
