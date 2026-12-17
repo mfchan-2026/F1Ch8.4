@@ -369,6 +369,85 @@
     .pill-grid-on { background: var(--success-soft); border-color: #bbf7d0; color: var(--success); }
     .pill-grid-off { background: var(--warning-soft); border-color: #fde68a; color: var(--warning); }
 
+    /* Question Navigator Bar */
+    .q-nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--surface);
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-light);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 12px;
+    }
+
+    .q-nav-list {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .q-nav-btn {
+      position: relative;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.14s ease;
+      user-select: none;
+    }
+    .q-nav-btn:hover {
+      border-color: #94a3b8;
+      background: var(--surface-alt);
+    }
+    .q-nav-btn.current {
+      border-color: var(--primary);
+      border-width: 2.5px;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+    }
+    .q-nav-btn.ok {
+      background: var(--success-soft);
+      border-color: #4ade80;
+      color: var(--success);
+    }
+    .q-nav-btn.bad {
+      background: var(--danger-soft);
+      border-color: #f87171;
+      color: var(--danger);
+    }
+    .q-nav-btn.flagged:not(.ok):not(.bad) {
+      border-color: #f97316;
+      background: #fff7ed;
+      color: #c2410c;
+    }
+    .q-nav-btn .flag-dot {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      font-size: 11px;
+      line-height: 1;
+    }
+
+    .btn-flag.active {
+      background: #fff7ed;
+      border-color: #f97316;
+      color: #c2410c;
+    }
+
     .game-layout {
       display: grid;
       grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
@@ -815,8 +894,14 @@
           <span class="pill pill-grid-on" id="uiGridPill">格線：開</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
+          <button class="btn btn-sm btn-flag" id="btnFlag">🚩 <span id="uiFlagBtn">標記覆檢</span></button>
           <span class="pill pill-score" id="uiScorePill">分數：0</span>
         </div>
+      </div>
+
+      <!-- 1–10 Free Navigation Bar -->
+      <div class="q-nav-bar">
+        <div class="q-nav-list" id="qNavList"></div>
       </div>
 
       <div class="game-layout">
@@ -1017,6 +1102,9 @@
           thQ: "題號", thAns: "你的答案", thCorrect: "正確答案", thPts: "得分", thNote: "備註 / 診斷",
           usedHint: "已用提示",
           firstTry: "首次答對",
+          flagBtn: "標記覆檢",
+          unflagBtn: "已標記覆檢",
+          flaggedTag: "曾覆檢",
           cw: "順時針 ↻",
           acw: "逆時針 ↺",
           deg180: "180°",
@@ -1075,6 +1163,9 @@
           thQ: "Q#", thAns: "Your Answer", thCorrect: "Correct", thPts: "Pts", thNote: "Note / Diagnosis",
           usedHint: "Used Hint",
           firstTry: "First Try",
+          flagBtn: "Flag for Review",
+          unflagBtn: "Flagged",
+          flaggedTag: "Flagged",
           cw: "Clockwise ↻",
           acw: "Anticlockwise ↺",
           deg180: "180°",
@@ -1098,6 +1189,7 @@
         score: 0,
         questions: [],
         results: [],
+        qStates: [],
         hintUsed: false,
         answered: false,
         inputX: "",
@@ -1263,8 +1355,10 @@
           if (stage === 2) {
             const s = makeReflect(qNum >= 6);
             const p = { x: randNonZero(-7, 7), y: randNonZero(-7, 7) };
-            if (s.axis === "h" && p.y === s.k) continue;
-            if (s.axis === "v" && p.x === s.h) continue;
+            if (s.axis === "x" && Math.abs(p.y) < 3) continue;
+            if (s.axis === "y" && Math.abs(p.x) < 3) continue;
+            if (s.axis === "h" && Math.abs(p.y - s.k) < 3) continue;
+            if (s.axis === "v" && Math.abs(p.x - s.h) < 3) continue;
             const pPrime = applyStep(p, s);
             if (inBounds(pPrime) && !samePt(p, pPrime)) {
               return { stage, qNum, showGrid, mode: "forward", kind: "reflect", start: p, target: pPrime, steps: [s], p1: null };
@@ -1283,19 +1377,25 @@
               const p = { x: randNonZero(-6, 6), y: randNonZero(-6, 6) };
               const c = qNum % 3;
               let s1, s2;
-              if (c === 1) { s1 = makeTranslate(false, false, false); s2 = makeReflect(false); }
+              if (c === 1) { s1 = makeTranslate(false, false, false, 3); s2 = makeReflect(false); }
               else if (c === 2) { s1 = makeReflect(false); s2 = makeRotate(); }
-              else { s1 = makeTranslate(false, false, false); s2 = makeRotate(); }
+              else { s1 = makeTranslate(false, false, false, 3); s2 = makeRotate(); }
+              if (s1.type === "reflect" && s1.axis === "x" && Math.abs(p.y) < 3) continue;
+              if (s1.type === "reflect" && s1.axis === "y" && Math.abs(p.x) < 3) continue;
               const p1 = applyStep(p, s1);
+              if (s2.type === "reflect" && s2.axis === "x" && Math.abs(p1.y) < 3) continue;
+              if (s2.type === "reflect" && s2.axis === "y" && Math.abs(p1.x) < 3) continue;
               const pPrime = applyStep(p1, s2);
               if (inBounds(p1) && inBounds(pPrime) && !samePt(p, p1) && !samePt(p1, pPrime) && !samePt(p, pPrime)) {
                 return { stage, qNum, showGrid, mode: "forward", kind: "combined", start: p, target: pPrime, steps: [s1, s2], p1 };
               }
             } else {
               const p = { x: randNonZero(-6, 6), y: randNonZero(-6, 6) };
-              const s = qNum % 3 === 0 ? makeTranslate(false, false, true) : (qNum % 3 === 1 ? makeReflect(true) : makeRotate());
-              if (s.axis === "h" && p.y === s.k) continue;
-              if (s.axis === "v" && p.x === s.h) continue;
+              const s = qNum % 3 === 0 ? makeTranslate(false, false, true, 3) : (qNum % 3 === 1 ? makeReflect(true) : makeRotate());
+              if (s.axis === "x" && Math.abs(p.y) < 3) continue;
+              if (s.axis === "y" && Math.abs(p.x) < 3) continue;
+              if (s.axis === "h" && Math.abs(p.y - s.k) < 3) continue;
+              if (s.axis === "v" && Math.abs(p.x - s.h) < 3) continue;
               const pPrime = applyStep(p, s);
               if (inBounds(pPrime) && !samePt(p, pPrime)) {
                 // Reverse: given pPrime, find original p
@@ -1329,13 +1429,13 @@
           if (s.axis === "y") return lang === "zh" ? `沿 <strong>${t.yAxis}</strong> 反射` : `reflected about <strong>${t.yAxis}</strong>`;
           if (s.axis === "h") {
             return lang === "zh"
-              ? `沿通過點 <strong>${fmtPt(s.through)}</strong> 的水平線 <strong>${s.name}</strong> 反射`
-              : `reflected about the horizontal line <strong>${s.name}</strong> passing through <strong>${fmtPt(s.through)}</strong>`;
+              ? `沿水平線 <strong>${s.name}</strong> 反射`
+              : `reflected about the horizontal line <strong>${s.name}</strong>`;
           }
           if (s.axis === "v") {
             return lang === "zh"
-              ? `沿通過點 <strong>${fmtPt(s.through)}</strong> 的鉛垂線 <strong>${s.name}</strong> 反射`
-              : `reflected about the vertical line <strong>${s.name}</strong> passing through <strong>${fmtPt(s.through)}</strong>`;
+              ? `沿鉛垂線 <strong>${s.name}</strong> 反射`
+              : `reflected about the vertical line <strong>${s.name}</strong>`;
           }
         }
         if (s.type === "rotate") {
@@ -1482,7 +1582,8 @@
           el("path", { d: "M0,0 L8,4 L0,8 Z", fill: color }, m);
         };
         mkMarker("arrAxis", "#334155");
-        mkMarker("arrSol", "#16a34a");
+        const mSol = el("marker", { id: "arrSol", markerWidth: "6", markerHeight: "6", refX: "5", refY: "3", orient: "auto" }, defs);
+        el("path", { d: "M0,0 L6,3 L0,6 Z", fill: "#16a34a" }, mSol);
         mkMarker("arrStep1", "#2563eb");
 
         // 1. Background Gridlines (STRICT: hidden on NO-GRID questions even during hints/solutions)
@@ -1729,17 +1830,103 @@
 
       function drawSolutionGuides(svg, q) {
         const g = el("g", {}, svg);
+        const haloStyle = "paint-order: stroke; stroke: #ffffff; stroke-width: 4.5px; stroke-linejoin: round;";
+        const fmtNeg = (n) => (n < 0 ? `−${Math.abs(n)}` : String(n));
+        const fmtEq = (start, delta, end) => `${fmtNeg(start)} ${delta >= 0 ? "+" : "−"} ${Math.abs(delta)} = ${fmtNeg(end)}`;
+
         if (q.steps.length === 1) {
           const s = q.steps[0];
           const p = q.start;
           const t = q.target;
           if (s.type === "translate") {
-            el("line", { x1: toSvgX(p.x), y1: toSvgY(p.y), x2: toSvgX(t.x), y2: toSvgY(t.y), stroke: "#16a34a", "stroke-width": "2.4", "stroke-dasharray": "5,4", "marker-end": "url(#arrSol)" }, g);
+            const isRev = q.mode === "reverse";
+            const startPt = isRev ? t : p;
+            const endPt = isRev ? p : t;
+            const dx = isRev ? -s.dx : s.dx;
+            const dy = isRev ? -s.dy : s.dy;
+
+            if (dx !== 0 && dy !== 0) {
+              // Two-segment L-shaped dashed arrow: horizontal first, then vertical
+              const midX = toSvgX(startPt.x + dx);
+              const midY = toSvgY(startPt.y);
+              const px = toSvgX(startPt.x);
+              const py = toSvgY(startPt.y);
+              const tx = toSvgX(endPt.x);
+              const ty = toSvgY(endPt.y);
+              el("line", { x1: px, y1: py, x2: midX, y2: midY, stroke: "#16a34a", "stroke-width": "2.4", "stroke-dasharray": "5,4", "marker-end": "url(#arrSol)" }, g);
+              el("line", { x1: midX, y1: midY, x2: tx, y2: ty, stroke: "#16a34a", "stroke-width": "2.4", "stroke-dasharray": "5,4", "marker-end": "url(#arrSol)" }, g);
+
+              // Horizontal equation label
+              const hLabelY = dy > 0 ? midY + 17 : midY - 9;
+              el("text", {
+                x: (px + midX) / 2, y: hLabelY, class: "hint-label-top",
+                fill: "#15803d", "font-size": "11.5", "font-weight": "900", "text-anchor": "middle", style: haloStyle
+              }, g).textContent = fmtEq(startPt.x, dx, startPt.x + dx);
+
+              // Vertical equation label (auto-flip to left if corner is near right edge)
+              const midCoordX = startPt.x + dx;
+              const placeLeft = midCoordX >= 5 || (dx < 0 && midCoordX > -5);
+              const vLabelX = placeLeft ? midX - 10 : midX + 10;
+              el("text", {
+                x: vLabelX, y: (midY + ty) / 2 + 4, class: "hint-label-top",
+                fill: "#15803d", "font-size": "11.5", "font-weight": "900",
+                "text-anchor": placeLeft ? "end" : "start", style: haloStyle
+              }, g).textContent = fmtEq(startPt.y, dy, endPt.y);
+            } else {
+              const px = toSvgX(startPt.x);
+              const py = toSvgY(startPt.y);
+              const tx = toSvgX(endPt.x);
+              const ty = toSvgY(endPt.y);
+              el("line", { x1: px, y1: py, x2: tx, y2: ty, stroke: "#16a34a", "stroke-width": "2.4", "stroke-dasharray": "5,4", "marker-end": "url(#arrSol)" }, g);
+
+              if (dx !== 0) {
+                const hLabelY = startPt.y >= 7 ? py + 18 : py - 10;
+                el("text", {
+                  x: (px + tx) / 2, y: hLabelY, class: "hint-label-top",
+                  fill: "#15803d", "font-size": "11.5", "font-weight": "900", "text-anchor": "middle", style: haloStyle
+                }, g).textContent = fmtEq(startPt.x, dx, endPt.x);
+              } else if (dy !== 0) {
+                const placeLeft = startPt.x >= 4;
+                el("text", {
+                  x: px + (placeLeft ? -10 : 10), y: (py + ty) / 2 + 4, class: "hint-label-top",
+                  fill: "#15803d", "font-size": "11.5", "font-weight": "900",
+                  "text-anchor": placeLeft ? "end" : "start", style: haloStyle
+                }, g).textContent = fmtEq(startPt.y, dy, endPt.y);
+              }
+            }
           } else if (s.type === "reflect") {
             el("line", { x1: toSvgX(p.x), y1: toSvgY(p.y), x2: toSvgX(t.x), y2: toSvgY(t.y), stroke: "#16a34a", "stroke-width": "2", "stroke-dasharray": "5,4" }, g);
           } else if (s.type === "rotate") {
-            el("line", { x1: toSvgX(0), y1: toSvgY(0), x2: toSvgX(p.x), y2: toSvgY(p.y), stroke: "#94a3b8", "stroke-width": "1.6", "stroke-dasharray": "4,3" }, g);
-            el("line", { x1: toSvgX(0), y1: toSvgY(0), x2: toSvgX(t.x), y2: toSvgY(t.y), stroke: "#16a34a", "stroke-width": "2", "stroke-dasharray": "4,3" }, g);
+            const ox = toSvgX(0), oy = toSvgY(0);
+            const px = toSvgX(p.x), py = toSvgY(p.y);
+            const tx = toSvgX(t.x), ty = toSvgY(t.y);
+            el("line", { x1: ox, y1: oy, x2: px, y2: py, stroke: "#94a3b8", "stroke-width": "1.6", "stroke-dasharray": "4,3" }, g);
+            el("line", { x1: ox, y1: oy, x2: tx, y2: ty, stroke: "#16a34a", "stroke-width": "2", "stroke-dasharray": "4,3" }, g);
+            // Green rotation arc arrow around origin O with plain degree label
+            const r = Math.hypot(px - ox, py - oy);
+            const arcR = Math.max(22, Math.min(r * 0.58, 56));
+            const a0 = Math.atan2(py - oy, px - ox);
+            const a1 = Math.atan2(ty - oy, tx - ox);
+            const isCW = s.dir === "cw";
+            const sweepFlag = isCW ? 1 : 0;
+            const largeArcFlag = s.deg === 270 ? 1 : 0;
+            const ax0 = ox + Math.cos(a0) * arcR;
+            const ay0 = oy + Math.sin(a0) * arcR;
+            const ax1 = ox + Math.cos(a1) * arcR;
+            const ay1 = oy + Math.sin(a1) * arcR;
+            el("path", {
+              d: `M${ax0},${ay0} A${arcR},${arcR} 0 ${largeArcFlag},${sweepFlag} ${ax1},${ay1}`,
+              fill: "none", stroke: "#16a34a", "stroke-width": "2.2", "marker-end": "url(#arrSol)"
+            }, g);
+            const radSpan = (s.deg * Math.PI) / 180;
+            const midAng = isCW ? a0 + radSpan / 2 : a0 - radSpan / 2;
+            const lblR = arcR + 16;
+            const lx = ox + Math.cos(midAng) * lblR;
+            const ly = oy + Math.sin(midAng) * lblR + 4;
+            el("text", {
+              x: lx, y: ly, class: "hint-label-top",
+              fill: "#15803d", "font-size": "12", "font-weight": "900", "text-anchor": "middle", style: haloStyle
+            }, g).textContent = `${s.deg}°`;
           }
           if (q.mode === "reverse") {
             drawPoint(g, p.x, p.y, "#16a34a", `P${fmtPt(p)}`);
@@ -1925,6 +2112,7 @@
         $("btnCheckP1").textContent = t.checkP1;
         $("uiHintBtn").textContent = t.hintBtn;
         $("btnSubmit").textContent = t.submit;
+        $("uiFlagBtn").textContent = (state.qStates[state.qIndex]?.flagged) ? t.unflagBtn : t.flagBtn;
         $("uiErrSummaryTitle").textContent = t.errSummaryTitle;
         $("uiCopyBtn").textContent = t.copyBtn;
         $("uiRetryBtn").textContent = t.retryBtn;
@@ -1935,11 +2123,85 @@
         $("thPts").textContent = t.thPts;
         $("thNote").textContent = t.thNote;
         renderHomeStages();
-        if ($("screenGame").classList.contains("active")) {
-          updateGameUI();
+        if ($("screenGame").classList.contains("active")) updateGameUI();
+        if ($("screenSummary").classList.contains("active")) renderSummary();
+      }
+
+      function createEmptyQState() {
+        return {
+          hintUsed: false,
+          answered: false,
+          flagged: false,
+          wasFlagged: false,
+          inputX: "",
+          inputY: "",
+          activeSlot: "x",
+          strokes: [],
+          p1Open: false,
+          p1X: "",
+          p1Y: "",
+          p1ResultText: "",
+          p1ResultColor: ""
+        };
+      }
+
+      function saveCurrentQState() {
+        const qs = state.qStates[state.qIndex];
+        if (!qs) return;
+        qs.hintUsed = state.hintUsed;
+        qs.answered = state.answered;
+        qs.inputX = state.inputX;
+        qs.inputY = state.inputY;
+        qs.activeSlot = state.activeSlot;
+        qs.strokes = state.strokes;
+        qs.p1Open = state.p1Open;
+        qs.p1X = $("p1X").value;
+        qs.p1Y = $("p1Y").value;
+        qs.p1ResultText = $("p1Result").textContent;
+        qs.p1ResultColor = $("p1Result").style.color;
+      }
+
+      function getNextUnansweredIndex(fromIdx) {
+        for (let step = 1; step <= TOTAL_Q; step++) {
+          const i = (fromIdx + step) % TOTAL_Q;
+          if (!state.qStates[i] || !state.qStates[i].answered) return i;
         }
-        if ($("screenSummary").classList.contains("active")) {
-          renderSummary();
+        return -1;
+      }
+
+      function allAnswered() {
+        return state.qStates.length === TOTAL_Q && state.qStates.every((s) => s.answered);
+      }
+
+      function renderQNav() {
+        const list = $("qNavList");
+        if (!list) return;
+        list.innerHTML = "";
+        for (let i = 0; i < TOTAL_Q; i++) {
+          const qs = state.qStates[i];
+          const res = state.results[i];
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "q-nav-btn";
+          if (i === state.qIndex) btn.classList.add("current");
+          if (qs && qs.answered && res) {
+            btn.classList.add(res.isOk ? "ok" : "bad");
+          } else if (qs && qs.flagged) {
+            btn.classList.add("flagged");
+          }
+          btn.textContent = String(i + 1);
+          if (qs && qs.flagged) {
+            const flag = document.createElement("span");
+            flag.className = "flag-dot";
+            flag.textContent = "🚩";
+            btn.appendChild(flag);
+          }
+          btn.addEventListener("click", () => {
+            if (i === state.qIndex) return;
+            saveCurrentQState();
+            loadQuestion(i);
+          });
+          list.appendChild(btn);
         }
       }
 
@@ -1947,10 +2209,12 @@
         state.stage = stageNum;
         state.qIndex = 0;
         state.score = 0;
-        state.results = [];
+        state.results = new Array(TOTAL_Q).fill(null);
+        state.qStates = [];
         state.questions = [];
         for (let i = 1; i <= TOTAL_Q; i++) {
           state.questions.push(generateQuestion(stageNum, i));
+          state.qStates.push(createEmptyQState());
         }
         loadQuestion(0);
         switchScreen("screenGame");
@@ -1958,28 +2222,51 @@
 
       function loadQuestion(idx) {
         state.qIndex = idx;
-        state.hintUsed = false;
-        state.answered = false;
-        state.inputX = "";
-        state.inputY = "";
-        state.activeSlot = "x";
-        state.strokes = [];
-        state.p1Open = false;
+        const qs = state.qStates[idx] || createEmptyQState();
+        const q = state.questions[idx];
+        const res = state.results[idx];
+        const t = I18N[state.lang];
+
+        state.hintUsed = qs.hintUsed;
+        state.answered = qs.answered;
+        state.inputX = qs.inputX;
+        state.inputY = qs.inputY;
+        state.activeSlot = qs.activeSlot;
+        state.strokes = qs.strokes;
+        state.p1Open = qs.p1Open;
+
         $("hintBox") && ($("hintBox").style.display = "none");
-        $("feedbackBox").style.display = "none";
-        $("btnNext").style.display = "none";
-        $("btnHint").disabled = false;
-        $("btnSubmit").disabled = false;
-        $("p1X").value = "";
-        $("p1Y").value = "";
-        $("p1Result").textContent = "";
-        $("p1InputsWrap").style.display = "none";
+        $("btnHint").disabled = state.answered || state.hintUsed;
+        $("btnSubmit").disabled = state.answered;
+        $("p1X").value = qs.p1X || "";
+        $("p1Y").value = qs.p1Y || "";
+        $("p1Result").textContent = qs.p1ResultText || "";
+        $("p1Result").style.color = qs.p1ResultColor || "";
+        $("p1InputsWrap").style.display = state.p1Open ? "flex" : "none";
+
+        const fb = $("feedbackBox");
+        if (state.answered && res) {
+          fb.style.display = "block";
+          if (res.isOk) {
+            fb.className = "feedback-box ok";
+            fb.innerHTML = `<div class="feedback-title">${t.correctTitle} (+${res.pts})</div><div>${t.ansIs}<strong>${res.expected}</strong></div>`;
+          } else {
+            fb.className = "feedback-box bad";
+            fb.innerHTML = `<div class="feedback-title">${t.wrongTitle}</div><div>${t.ansIs}<strong>${res.expected}</strong></div><span class="diag-tag">🔎 ${res.diag}</span>`;
+          }
+          $("btnNext").style.display = "inline-flex";
+        } else {
+          fb.style.display = "none";
+          $("btnNext").style.display = "none";
+        }
+
         updateGameUI();
       }
 
       function updateGameUI() {
         const t = I18N[state.lang];
         const q = state.questions[state.qIndex];
+        const qs = state.qStates[state.qIndex];
         if (!q) return;
 
         $("uiStagePill").textContent = `${t.stagePrefix}${q.stage}`;
@@ -1987,6 +2274,8 @@
         $("uiGridPill").textContent = q.showGrid ? t.gridOn : t.gridOff;
         $("uiGridPill").className = `pill ${q.showGrid ? "pill-grid-on" : "pill-grid-off"}`;
         $("uiScorePill").textContent = t.score(state.score);
+        $("uiFlagBtn").textContent = (qs && qs.flagged) ? t.unflagBtn : t.flagBtn;
+        $("btnFlag").classList.toggle("active", Boolean(qs && qs.flagged));
         $("questionText").innerHTML = buildQuestionHTML(q, state.lang);
         $("uiTargetLabel").textContent = q.mode === "reverse" ? "P" : "P′";
         $("slotX").textContent = state.inputX || "";
@@ -1996,12 +2285,13 @@
         $("uiLblSlotX").textContent = state.activeSlot === "x" ? t.editingX : t.editingY;
         $("p1Box").style.display = q.steps.length === 2 ? "block" : "none";
         $("btnToggleP1").textContent = state.p1Open ? t.collapse : t.expand;
-        $("btnNext").textContent = state.qIndex === TOTAL_Q - 1 ? t.finish : t.next;
+        $("btnNext").textContent = allAnswered() ? t.finish : t.next;
 
         $("btnModeAnswer").classList.toggle("active", !state.drawMode);
         $("btnModeDraw").classList.toggle("active", state.drawMode);
         $("svgWrapper").classList.toggle("draw-active", state.drawMode);
 
+        renderQNav();
         renderBoard();
       }
 
@@ -2061,16 +2351,17 @@
           fb.className = "feedback-box bad";
           fb.innerHTML = `<div class="feedback-title">${t.wrongTitle}</div><div>${t.ansIs}<strong>${fmtPt(expected)}</strong></div><span class="diag-tag">🔎 ${diag}</span>`;
         }
-
-        state.results.push({
+        state.results[state.qIndex] = {
           qNum: q.qNum,
           ans: fmtPt(ans),
           expected: fmtPt(expected),
           pts,
           hintUsed: state.hintUsed,
+          wasFlagged: Boolean(state.qStates[state.qIndex]?.wasFlagged),
           isOk,
           diag
-        });
+        };
+        saveCurrentQState();
 
         updateGameUI();
       }
@@ -2085,10 +2376,11 @@
         const errMap = {};
         const tbody = $("sumTableBody");
         tbody.innerHTML = "";
-        state.results.forEach((r) => {
+        state.results.filter(Boolean).sort((a, b) => a.qNum - b.qNum).forEach((r) => {
           if (!r.isOk && r.diag) errMap[r.diag] = (errMap[r.diag] || 0) + 1;
           const tr = document.createElement("tr");
-          const note = r.isOk ? (r.hintUsed ? t.usedHint : t.firstTry) : r.diag;
+          let note = r.isOk ? (r.hintUsed ? t.usedHint : t.firstTry) : r.diag;
+          if (r.wasFlagged) note += ` [${t.flaggedTag}]`;
           tr.innerHTML = `<td>Q${r.qNum}</td><td>${r.ans}</td><td>${r.expected}</td><td><strong>${r.pts}</strong></td><td>${note}</td>`;
           tbody.appendChild(tr);
         });
@@ -2119,9 +2411,9 @@
           `---`
         ];
 
-        state.results.forEach((r) => {
+        state.results.filter(Boolean).sort((a, b) => a.qNum - b.qNum).forEach((r) => {
           const mark = r.isOk ? "✅" : "❌";
-          const extra = r.isOk ? (r.hintUsed ? "[Hint]" : "[1st]") : `[${r.diag}]`;
+          const extra = (r.isOk ? (r.hintUsed ? "[Hint]" : "[1st]") : `[${r.diag}]`) + (r.wasFlagged ? " [曾覆檢]" : "");
           lines.push(`Q${r.qNum}: ${mark} ${r.ans} (Ans: ${r.expected}) | ${r.pts}pts ${extra}`);
         });
 
@@ -2179,13 +2471,29 @@
       $("btnHint").addEventListener("click", () => {
         if (state.answered) return;
         state.hintUsed = true;
+        saveCurrentQState();
         $("btnHint").disabled = true;
         renderBoard();
       });
 
+      $("btnFlag").addEventListener("click", () => {
+        const qs = state.qStates[state.qIndex];
+        if (!qs) return;
+        qs.flagged = !qs.flagged;
+        if (qs.flagged) qs.wasFlagged = true;
+        updateGameUI();
+      });
+
       $("btnNext").addEventListener("click", () => {
-        if (state.qIndex < TOTAL_Q - 1) {
-          loadQuestion(state.qIndex + 1);
+        if (allAnswered()) {
+          renderSummary();
+          switchScreen("screenSummary");
+          return;
+        }
+        saveCurrentQState();
+        const nextIdx = getNextUnansweredIndex(state.qIndex);
+        if (nextIdx !== -1) {
+          loadQuestion(nextIdx);
         } else {
           renderSummary();
           switchScreen("screenSummary");
