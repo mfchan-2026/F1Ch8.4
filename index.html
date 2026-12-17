@@ -1,0 +1,2223 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>點的變換 | Transformations of Points</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --accent: #0f766e;
+      --accent-soft: #f0fdfa;
+      --success: #15803d;
+      --success-soft: #f0fdf4;
+      --warning: #b45309;
+      --warning-soft: #fffbeb;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --purple: #6d28d9;
+      --purple-soft: #f5f3ff;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -4px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .app-container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 14px 28px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      padding: 10px 14px;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-light);
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text);
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-alt);
+      border-color: #94a3b8;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-dark);
+      border-color: var(--primary-dark);
+    }
+
+    .btn-success {
+      background: var(--success);
+      border-color: var(--success);
+      color: #fff;
+    }
+
+    .btn-warning {
+      background: var(--warning-soft);
+      border-color: #fcd34d;
+      color: var(--warning);
+    }
+
+    .btn-danger-soft {
+      background: var(--danger-soft);
+      border-color: #fecaca;
+      color: var(--danger);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    /* Screens */
+    .screen {
+      display: none;
+    }
+    .screen.active {
+      display: block;
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border-light);
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    /* Home Screen */
+    .hero {
+      text-align: center;
+      padding: 18px 14px 10px;
+    }
+    .hero h1 {
+      font-size: clamp(22px, 4vw, 30px);
+      margin: 0 0 6px;
+      font-weight: 900;
+      color: var(--text);
+    }
+    .hero p {
+      margin: 0 auto;
+      max-width: 680px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .student-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      background: var(--surface-alt);
+      padding: 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-light);
+      margin: 14px 0;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-group label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .field-group input {
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .rules-card {
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 16px;
+    }
+    .rules-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin: 0 0 6px;
+    }
+    .rules-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      font-size: 13px;
+      color: #1e3a8a;
+    }
+    @media (max-width: 560px) {
+      .rules-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .rule-item {
+      background: rgba(255,255,255,0.75);
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid #dbeafe;
+    }
+
+    .stages-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 620px) {
+      .stages-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stage-card {
+      background: var(--surface);
+      border: 2px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .stage-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow);
+    }
+
+    .stage-badge {
+      display: inline-flex;
+      align-self: flex-start;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .s1 { background: #dbeafe; color: #1d4ed8; }
+    .s2 { background: #fce7f3; color: #be185d; }
+    .s3 { background: #ede9fe; color: #6d28d9; }
+    .s4 { background: #dcfce7; color: #15803d; }
+
+    .stage-card h3 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+    }
+    .stage-card p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      flex: 1;
+    }
+    .stage-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    /* Game Screen */
+    .game-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--surface);
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-light);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 12px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-light);
+      color: var(--text);
+    }
+    .pill-score { background: var(--primary-soft); border-color: #bfdbfe; color: var(--primary-dark); }
+    .pill-grid-on { background: var(--success-soft); border-color: #bbf7d0; color: var(--success); }
+    .pill-grid-off { background: var(--warning-soft); border-color: #fde68a; color: var(--warning); }
+
+    .game-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 880px) {
+      .game-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .board-card {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border-light);
+      padding: 12px;
+    }
+
+    /* Drawing Toolbar */
+    .draw-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 8px;
+      background: var(--surface-alt);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-light);
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      gap: 4px;
+      background: #e2e8f0;
+      padding: 3px;
+      border-radius: 10px;
+    }
+
+    .mode-btn {
+      border: 2px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      background: #fff;
+      color: var(--primary-dark);
+      border-color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .draw-tools {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .color-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 1px #cbd5e1;
+      cursor: pointer;
+      transition: transform 0.12s;
+    }
+    .color-dot.active {
+      transform: scale(1.18);
+      box-shadow: 0 0 0 2.5px #0f172a;
+    }
+
+    .draw-hint-bar {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .svg-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      aspect-ratio: 1 / 1;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1.5px solid var(--border);
+      background: #fff;
+    }
+
+    .svg-wrapper.draw-active {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    #coordSvg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      user-select: none;
+    }
+
+    /* Panel */
+    .panel-card {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border-light);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .question-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border-light);
+      border-left: 4px solid var(--primary);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .rot-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 800;
+      margin: 0 2px;
+    }
+    .rot-cw { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+    .rot-acw { background: #dbeafe; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .rot-180 { background: #ede9fe; color: #6d28d9; border: 1px solid #ddd6fe; }
+
+    /* Intermediate P1 Helper */
+    .p1-box {
+      background: var(--purple-soft);
+      border: 1px dashed #c4b5fd;
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+    }
+    .p1-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--purple);
+    }
+    .p1-inputs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .p1-inputs input {
+      width: 58px;
+      padding: 5px 6px;
+      border: 1px solid #c4b5fd;
+      border-radius: 6px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    /* Coordinate Display Inputs */
+    .coord-input-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px;
+      background: #f8fafc;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-light);
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .coord-slot {
+      min-width: 72px;
+      height: 46px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .coord-slot.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+    .coord-slot.slot-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      border: none;
+      background: transparent;
+      min-width: auto;
+      padding: 0;
+    }
+
+    /* Custom Numeric Keypad */
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+
+    .key-btn {
+      height: 46px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #cbd5e1;
+      transition: all 0.08s;
+      user-select: none;
+    }
+    .key-btn:active {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+    .key-btn.key-neg {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #92400e;
+      font-size: 22px;
+    }
+    .key-btn.key-fn {
+      background: #f1f5f9;
+      font-size: 14px;
+    }
+    .key-btn.key-submit {
+      grid-column: span 2;
+      background: var(--primary);
+      border-color: var(--primary-dark);
+      color: #fff;
+      box-shadow: 0 2px 0 #1e40af;
+      font-size: 15px;
+    }
+
+    /* Feedback / Hint Box */
+    .hint-box {
+      background: var(--warning-soft);
+      border: 1px solid #fde68a;
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 13px;
+      color: #78350f;
+    }
+
+    .feedback-box {
+      border-radius: var(--radius-md);
+      padding: 12px;
+      font-size: 13.5px;
+      border: 1px solid transparent;
+    }
+    .feedback-box.ok {
+      background: var(--success-soft);
+      border-color: #86efac;
+      color: #14532d;
+    }
+    .feedback-box.bad {
+      background: var(--danger-soft);
+      border-color: #fca5a5;
+      color: #7f1d1d;
+    }
+    .feedback-title {
+      font-weight: 900;
+      font-size: 15px;
+      margin-bottom: 4px;
+    }
+    .diag-tag {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(185, 28, 28, 0.12);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    /* Summary Screen */
+    .summary-hero {
+      text-align: center;
+      padding: 14px;
+    }
+    .stars-row {
+      font-size: 38px;
+      letter-spacing: 6px;
+      margin: 6px 0;
+    }
+    .score-big {
+      font-size: 34px;
+      font-weight: 900;
+      color: var(--primary-dark);
+    }
+
+    .summary-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+    }
+    table.summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    table.summary-table th,
+    table.summary-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-light);
+      text-align: left;
+    }
+    table.summary-table th {
+      background: var(--surface-alt);
+      font-weight: 800;
+    }
+
+    .error-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .error-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--danger-soft);
+      border: 1px solid #fecaca;
+      color: var(--danger);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 999;
+    }
+    .toast.show {
+      opacity: 1;
+    }
+
+    @keyframes pulseRing {
+      0% { r: 6; opacity: 1; }
+      100% { r: 18; opacity: 0; }
+    }
+    .snap-pulse {
+      animation: pulseRing 0.45s ease-out forwards;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="brand" id="btnHomeLogo">
+        <div class="brand-icon">P′</div>
+        <div>
+          <p class="brand-title" id="uiAppTitle">點的變換 | Transformations of Points</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-sm" id="btnSound">🔊 <span id="uiSoundLabel">音效：開</span></button>
+        <button class="btn btn-sm btn-primary" id="btnLang">English</button>
+      </div>
+    </header>
+
+    <!-- HOME SCREEN -->
+    <section id="screenHome" class="screen active">
+      <div class="card">
+        <div class="hero">
+          <h1 id="uiHeroTitle">點的變換挑戰</h1>
+          <p id="uiHeroDesc">涵蓋平移、反射、旋轉及綜合變換，內建畫筆草稿與「長按變直線」吸附格點功能，幫你建立紮實的坐標幾何直覺。</p>
+        </div>
+
+        <div class="rules-card">
+          <div class="rules-title" id="uiRulesTitle">📋 計分說明（每關 10 題，滿分 1,000 分）</div>
+          <div class="rules-grid">
+            <div class="rule-item" id="uiRule1">✅ 首次直接答對：<strong>100 分</strong></div>
+            <div class="rule-item" id="uiRule2">💡 經提示後答對：<strong>50 分</strong></div>
+            <div class="rule-item" id="uiRule3">❌ 不設補答：答錯得 <strong>0 分</strong>並即時顯示詳解</div>
+            <div class="rule-item" id="uiRule4">⭐ 星級：900+ 三星｜700–899 兩星｜500–699 一星</div>
+          </div>
+        </div>
+
+        <div class="stages-grid" id="stagesGrid"></div>
+      </div>
+    </section>
+
+    <!-- GAME SCREEN -->
+    <section id="screenGame" class="screen">
+      <div class="game-header">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm" id="btnBackHome">← <span id="uiBackHome">返回主頁</span></button>
+          <span class="pill" id="uiStagePill">關卡 1</span>
+          <span class="pill" id="uiQNumPill">第 1 / 10 題</span>
+          <span class="pill pill-grid-on" id="uiGridPill">格線：開</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="pill pill-score" id="uiScorePill">分數：0</span>
+        </div>
+      </div>
+
+      <div class="game-layout">
+        <!-- Left: Coordinate Plane & Drawing Canvas -->
+        <div class="board-card">
+          <div class="draw-toolbar">
+            <div class="mode-switch">
+              <button class="mode-btn active" id="btnModeAnswer">🎯 作答模式</button>
+              <button class="mode-btn" id="btnModeDraw">✏️ 畫筆草稿</button>
+            </div>
+            <div class="draw-tools">
+              <div class="color-dot active" data-color="#ef4444" style="background:#ef4444;" title="Red"></div>
+              <div class="color-dot" data-color="#2563eb" style="background:#2563eb;" title="Blue"></div>
+              <div class="color-dot" data-color="#16a34a" style="background:#16a34a;" title="Green"></div>
+              <button class="btn btn-sm" id="btnEraser">🧽</button>
+              <button class="btn btn-sm" id="btnUndo">↩️</button>
+              <button class="btn btn-sm btn-danger-soft" id="btnClearDraw">🗑️</button>
+            </div>
+          </div>
+
+          <div class="draw-hint-bar">
+            <span id="uiDrawHint">提示：切換至「畫筆草稿」後，按住停頓約 0.45 秒可自動變直線並吸附格點。</span>
+          </div>
+
+          <div class="svg-wrapper" id="svgWrapper">
+            <svg id="coordSvg" viewBox="0 0 460 460" xmlns="http://www.w3.org/2000/svg"></svg>
+          </div>
+        </div>
+
+        <!-- Right: Question, Inputs & Keypad -->
+        <div class="panel-card">
+          <div class="question-box" id="questionText"></div>
+
+          <!-- Optional Stage 4 Intermediate Point P1 Scaffold -->
+          <div class="p1-box" id="p1Box" style="display:none;">
+            <div class="p1-header">
+              <span id="uiP1Label">🧩 免費輔助：先找中間點 P₁（不計分、可重試）</span>
+              <button class="btn btn-sm" id="btnToggleP1">展開</button>
+            </div>
+            <div class="p1-inputs" id="p1InputsWrap" style="display:none;">
+              <span>P₁ (</span>
+              <input type="text" id="p1X" inputmode="numeric" placeholder="x" />
+              <span>,</span>
+              <input type="text" id="p1Y" inputmode="numeric" placeholder="y" />
+              <span>)</span>
+              <button class="btn btn-sm btn-primary" id="btnCheckP1">檢查 P₁</button>
+              <span id="p1Result" style="font-size:12px;font-weight:800;"></span>
+            </div>
+          </div>
+
+          <div class="coord-input-row">
+            <span id="uiTargetLabel">P′</span>
+            <span>(</span>
+            <button type="button" class="coord-slot active" id="slotX"></button>
+            <span>,</span>
+            <button type="button" class="coord-slot" id="slotY"></button>
+            <span>)</span>
+          </div>
+
+          <div style="display:flex;justify-content:center;gap:18px;font-size:11.5px;color:var(--text-muted);margin-top:-6px;">
+            <span id="uiLblSlotX">正在輸入 x 坐標</span>
+            <button class="btn btn-sm" id="btnHint">💡 <span id="uiHintBtn">提示 (-50分)</span></button>
+          </div>
+
+          <!-- Custom On-Screen Keypad -->
+          <div class="keypad" id="keypad">
+            <button type="button" class="key-btn" data-key="7">7</button>
+            <button type="button" class="key-btn" data-key="8">8</button>
+            <button type="button" class="key-btn" data-key="9">9</button>
+            <button type="button" class="key-btn key-fn" data-key="BACK">⌫</button>
+
+            <button type="button" class="key-btn" data-key="4">4</button>
+            <button type="button" class="key-btn" data-key="5">5</button>
+            <button type="button" class="key-btn" data-key="6">6</button>
+            <button type="button" class="key-btn key-neg" data-key="NEG">−</button>
+
+            <button type="button" class="key-btn" data-key="1">1</button>
+            <button type="button" class="key-btn" data-key="2">2</button>
+            <button type="button" class="key-btn" data-key="3">3</button>
+            <button type="button" class="key-btn key-fn" data-key="CLR">C</button>
+
+            <button type="button" class="key-btn" data-key="0">0</button>
+            <button type="button" class="key-btn key-fn" data-key="SWITCH">x ⇄ y</button>
+            <button type="button" class="key-btn key-submit" id="btnSubmit" data-key="SUBMIT">提交答案</button>
+          </div>
+
+          <div class="feedback-box" id="feedbackBox" style="display:none;"></div>
+
+          <button class="btn btn-primary" id="btnNext" style="display:none;width:100%;padding:12px;font-size:15px;">
+            下一題 →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUMMARY SCREEN -->
+    <section id="screenSummary" class="screen">
+      <div class="card">
+        <div class="summary-hero">
+          <div class="pill" id="sumStageTag" style="margin-bottom:6px;">關卡 1</div>
+          <div class="stars-row" id="sumStars">★★★</div>
+          <div class="score-big" id="sumScore">950 / 1000</div>
+        </div>
+
+        <div id="sumErrorSummary" style="margin-bottom:14px;display:none;">
+          <strong style="font-size:13.5px;" id="uiErrSummaryTitle">常見錯誤類型統計：</strong>
+          <div class="error-chips" id="sumErrorChips"></div>
+        </div>
+
+        <div class="summary-table-wrap">
+          <table class="summary-table">
+            <thead>
+              <tr>
+                <th id="thQ">題號</th>
+                <th id="thAns">你的答案</th>
+                <th id="thCorrect">正確答案</th>
+                <th id="thPts">得分</th>
+                <th id="thNote">備註 / 診斷</th>
+              </tr>
+            </thead>
+            <tbody id="sumTableBody"></tbody>
+          </table>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px;">
+          <button class="btn btn-success" id="btnCopyReport">📋 <span id="uiCopyBtn">一鍵複製學習紀錄</span></button>
+          <button class="btn btn-primary" id="btnRetryStage">🔄 <span id="uiRetryBtn">再玩一次</span></button>
+          <button class="btn" id="btnSummaryHome">🏠 <span id="uiSumHomeBtn">返回主頁</span></button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast">已複製！</div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // ---------- CONSTANTS ----------
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      const SVG_SIZE = 460;
+      const PAD = 38;
+      const MIN_C = -9;
+      const MAX_C = 9;
+      const SPAN = MAX_C - MIN_C; // 18
+      const PLOT_SIZE = SVG_SIZE - PAD * 2;
+      const UNIT = PLOT_SIZE / SPAN;
+      const TOTAL_Q = 10;
+
+      const LINE_LETTERS = ["L", "M", "N"];
+
+      // ---------- I18N DICTIONARY ----------
+      const I18N = {
+        zh: {
+          appTitle: "點的變換 | Transformations of Points",
+          soundOn: "音效：開",
+          soundOff: "音效：關",
+          langToggle: "English",
+          heroTitle: "點的變換挑戰",
+          heroDesc: "涵蓋平移、反射、旋轉及綜合變換，內建畫筆草稿與「長按變直線」吸附格點功能，幫你建立紮實的坐標幾何直覺。",
+          rulesTitle: "📋 計分說明（每關 10 題，滿分 1,000 分）",
+          rule1: "✅ 首次直接答對：<strong>100 分</strong>",
+          rule2: "💡 經提示後答對：<strong>50 分</strong>",
+          rule3: "❌ 不設補答：答錯得 <strong>0 分</strong>並即時顯示詳解",
+          rule4: "⭐ 星級：900+ 三星｜700–899 兩星｜500–699 一星",
+          startBtn: "開始挑戰 →",
+          backHome: "返回主頁",
+          stagePrefix: "關卡 ",
+          qNum: (n) => `第 ${n} / ${TOTAL_Q} 題`,
+          gridOn: "格線：開",
+          gridOff: "格線：關",
+          score: (s) => `分數：${s}`,
+          modeAnswer: "🎯 作答模式",
+          modeDraw: "✏️ 畫筆草稿",
+          drawHint: "提示：切換至「畫筆草稿」後，按住停頓約 0.45 秒可自動變直線並吸附格點。",
+          p1Label: "🧩 免費輔助：先找中間點 P₁（不計分、可重試）",
+          expand: "展開",
+          collapse: "收起",
+          checkP1: "檢查 P₁",
+          p1Ok: "✅ P₁ 正確！",
+          p1Bad: "❌ 再檢查一次",
+          editingX: "正在輸入 x 坐標",
+          editingY: "正在輸入 y 坐標",
+          hintBtn: "提示 (-50分)",
+          submit: "提交答案",
+          next: "下一題 →",
+          finish: "查看結算 →",
+          correctTitle: "🎉 答對了！",
+          wrongTitle: "❌ 答錯了（不設補答）",
+          ansIs: "正確答案：",
+          incomplete: "請先輸入完整的 x 及 y 坐標！",
+          copied: "已複製學習紀錄，可貼上至 Google Classroom！",
+          errSummaryTitle: "常見錯誤類型統計：",
+          copyBtn: "一鍵複製學習紀錄",
+          retryBtn: "再玩一次",
+          sumHomeBtn: "返回主頁",
+          thQ: "題號", thAns: "你的答案", thCorrect: "正確答案", thPts: "得分", thNote: "備註 / 診斷",
+          usedHint: "已用提示",
+          firstTry: "首次答對",
+          cw: "順時針 ↻",
+          acw: "逆時針 ↺",
+          deg180: "180°",
+          dirRight: "向右", dirLeft: "向左", dirUp: "向上", dirDown: "向下",
+          xAxis: "x 軸", yAxis: "y 軸",
+          stages: {
+            1: { tag: "關卡 1", title: "平移特訓", desc: "Q1–Q3 單次平移（有格線）→ Q4–Q6 單次平移（無格線）→ Q7–Q10 連續兩次雙向平移（無格線）。" },
+            2: { tag: "關卡 2", title: "反射鏡像", desc: "Q1–Q3 沿軸反射（有格線）→ Q4–Q5 沿軸（無格線）→ Q6–Q7 沿直線 L/M/N（有格線）→ Q8–Q10（無格線）。" },
+            3: { tag: "關卡 3", title: "旋轉羅盤", desc: "Q1–Q5 繞原點旋轉（有格線）→ Q6–Q10 繞原點旋轉（無格線），含順／逆時針 90°、180°、270°。" },
+            4: { tag: "關卡 4", title: "綜合變換大挑戰", desc: "Q1–Q4 兩步複合（有格線）→ Q5–Q7（無格線，附免費 P₁ 輔助）→ Q8–Q10 反推原點 P（無格線）。" }
+          }
+        },
+        en: {
+          appTitle: "點的變換 | Transformations of Points",
+          soundOn: "Sound: ON",
+          soundOff: "Sound: OFF",
+          langToggle: "繁體中文",
+          heroTitle: "Transformations of Points",
+          heroDesc: "Master translation, reflection, rotation, and combined transformations with a built-in drawing canvas and hold-to-straight-line grid snapping.",
+          rulesTitle: "📋 Scoring Rules (10 questions/stage, max 1,000 pts)",
+          rule1: "✅ First try without hint: <strong>100 pts</strong>",
+          rule2: "💡 After using hint: <strong>50 pts</strong>",
+          rule3: "❌ No retries: <strong>0 pts</strong> on wrong answer with instant solution",
+          rule4: "⭐ Stars: 900+ 3★ ｜ 700–899 2★ ｜ 500–699 1★",
+          startBtn: "Start Stage →",
+          backHome: "Back to Home",
+          stagePrefix: "Stage ",
+          qNum: (n) => `Q ${n} / ${TOTAL_Q}`,
+          gridOn: "Grid: ON",
+          gridOff: "Grid: OFF",
+          score: (s) => `Score: ${s}`,
+          modeAnswer: "🎯 Answer",
+          modeDraw: "✏️ Draw",
+          drawHint: "Tip: In Draw mode, hold still for ~0.45s to snap your stroke into a straight line on the grid.",
+          p1Label: "🧩 Free Helper: Intermediate point P₁ (unscored, unlimited tries)",
+          expand: "Show",
+          collapse: "Hide",
+          checkP1: "Check P₁",
+          p1Ok: "✅ P₁ is correct!",
+          p1Bad: "❌ Try again",
+          editingX: "Editing x-coordinate",
+          editingY: "Editing y-coordinate",
+          hintBtn: "Hint (-50 pts)",
+          submit: "Submit Answer",
+          next: "Next Question →",
+          finish: "View Summary →",
+          correctTitle: "🎉 Correct!",
+          wrongTitle: "❌ Incorrect (No retries)",
+          ansIs: "Correct answer: ",
+          incomplete: "Please enter both x and y coordinates!",
+          copied: "Report copied! Ready to paste into Google Classroom.",
+          errSummaryTitle: "Most Frequent Misconceptions:",
+          copyBtn: "Copy Learning Report",
+          retryBtn: "Retry Stage",
+          sumHomeBtn: "Back to Home",
+          thQ: "Q#", thAns: "Your Answer", thCorrect: "Correct", thPts: "Pts", thNote: "Note / Diagnosis",
+          usedHint: "Used Hint",
+          firstTry: "First Try",
+          cw: "Clockwise ↻",
+          acw: "Anticlockwise ↺",
+          deg180: "180°",
+          dirRight: "right", dirLeft: "left", dirUp: "upwards", dirDown: "downwards",
+          xAxis: "the x-axis", yAxis: "the y-axis",
+          stages: {
+            1: { tag: "Stage 1", title: "Translation", desc: "Q1–Q3: Single shift (grid). Q4–Q6: Single shift (no grid). Q7–Q10: Two-step combined shifts (no grid)." },
+            2: { tag: "Stage 2", title: "Reflection", desc: "Q1–Q3: x/y-axis (grid). Q4–Q5: x/y-axis (no grid). Q6–Q7: Line L/M/N (grid). Q8–Q10: Line L/M/N (no grid)." },
+            3: { tag: "Stage 3", title: "Rotation", desc: "Q1–Q5: About origin O (grid). Q6–Q10: About origin O (no grid), 90°/180°/270°." },
+            4: { tag: "Stage 4", title: "Combined & Reverse", desc: "Q1–Q4: Two-step (grid). Q5–Q7: Two-step (no grid, free P₁ helper). Q8–Q10: Reverse P' to P (no grid)." }
+          }
+        }
+      };
+
+      // ---------- STATE ----------
+      const state = {
+        lang: "zh",
+        sound: true,
+        stage: 1,
+        qIndex: 0,
+        score: 0,
+        questions: [],
+        results: [],
+        hintUsed: false,
+        answered: false,
+        inputX: "",
+        inputY: "",
+        activeSlot: "x",
+        // Drawing state
+        drawMode: false,
+        drawColor: "#ef4444",
+        isEraser: false,
+        strokes: [], // { type: 'path'|'line', color, d, x1, y1, x2, y2 }
+        activeStroke: null,
+        holdTimer: null,
+        lastClientX: 0,
+        lastClientY: 0,
+        p1Open: false
+      };
+
+      // ---------- AUDIO ----------
+      let audioCtx = null;
+      function playTone(freq, dur = 0.09, type = "sine", vol = 0.1) {
+        if (!state.sound) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + dur);
+        } catch (e) { /* ignore audio errors */ }
+      }
+
+      function sndOk() { playTone(523.25, 0.1); setTimeout(() => playTone(659.25, 0.14), 80); }
+      function sndBad() { playTone(220, 0.18, "triangle", 0.12); }
+      function sndSnap() { playTone(880, 0.06, "sine", 0.06); }
+
+      // ---------- DOM HELPERS ----------
+      const $ = (id) => document.getElementById(id);
+      function el(tag, attrs = {}, parent = null) {
+        const node = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          node.setAttribute(k, String(v));
+        }
+        if (parent) parent.appendChild(node);
+        return node;
+      }
+
+      function showToast(msg) {
+        const t = $("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        setTimeout(() => t.classList.remove("show"), 2000);
+      }
+
+      // ---------- MATH HELPERS ----------
+      const toSvgX = (x) => PAD + (x - MIN_C) * UNIT;
+      const toSvgY = (y) => PAD + (MAX_C - y) * UNIT;
+      const fromSvgX = (sx) => MIN_C + (sx - PAD) / UNIT;
+      const fromSvgY = (sy) => MAX_C - (sy - PAD) / UNIT;
+      const snapHalf = (v) => Math.max(MIN_C, Math.min(MAX_C, Math.round(v * 2) / 2));
+
+      function randInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+      function randNonZero(min, max) {
+        let v = 0;
+        while (v === 0) v = randInt(min, max);
+        return v;
+      }
+      function randMinAbs(minAbs, maxAbs) {
+        const mag = randInt(minAbs, maxAbs);
+        return Math.random() < 0.5 ? mag : -mag;
+      }
+      const inBounds = (p) => p.x >= MIN_C && p.x <= MAX_C && p.y >= MIN_C && p.y <= MAX_C;
+      const samePt = (a, b) => a.x === b.x && a.y === b.y;
+      const fmtPt = (p) => `(${p.x}, ${p.y})`;
+
+      function applyStep(p, s) {
+        if (s.type === "translate") {
+          return { x: p.x + s.dx, y: p.y + s.dy };
+        }
+        if (s.type === "reflect") {
+          if (s.axis === "x") return { x: p.x, y: -p.y };
+          if (s.axis === "y") return { x: -p.x, y: p.y };
+          if (s.axis === "h") return { x: p.x, y: 2 * s.k - p.y };
+          if (s.axis === "v") return { x: 2 * s.h - p.x, y: p.y };
+        }
+        if (s.type === "rotate") {
+          if (s.deg === 180) return { x: -p.x, y: -p.y };
+          const isCW = s.dir === "cw";
+          if ((s.deg === 90 && isCW) || (s.deg === 270 && !isCW)) {
+            return { x: p.y, y: -p.x };
+          }
+          return { x: -p.y, y: p.x };
+        }
+        return { x: p.x, y: p.y };
+      }
+
+      // ---------- QUESTION GENERATOR ----------
+      function makeTranslate(hOnly, vOnly, both, minMag = 1) {
+        let dx = 0, dy = 0;
+        const pick = () => (minMag >= 3 ? randMinAbs(3, 6) : randNonZero(-5, 5));
+        if (both) {
+          dx = pick();
+          dy = pick();
+        } else if (hOnly) {
+          dx = pick();
+        } else if (vOnly) {
+          dy = pick();
+        } else {
+          if (Math.random() < 0.5) dx = pick();
+          else dy = pick();
+        }
+        return { type: "translate", dx, dy };
+      }
+
+      function makeReflect(nonAxis) {
+        if (!nonAxis) {
+          return { type: "reflect", axis: Math.random() < 0.5 ? "x" : "y", name: "" };
+        }
+        const letter = LINE_LETTERS[randInt(0, LINE_LETTERS.length - 1)];
+        const isH = Math.random() < 0.5;
+        if (isH) {
+          const k = randNonZero(-3, 3);
+          const throughX = randNonZero(-4, 4);
+          return { type: "reflect", axis: "h", k, through: { x: throughX, y: k }, name: letter };
+        } else {
+          const h = randNonZero(-3, 3);
+          const throughY = randNonZero(-4, 4);
+          return { type: "reflect", axis: "v", h, through: { x: h, y: throughY }, name: letter };
+        }
+      }
+
+      function makeRotate() {
+        const degs = [90, 180, 270];
+        const deg = degs[randInt(0, degs.length - 1)];
+        const dir = deg === 180 ? "none" : (Math.random() < 0.5 ? "cw" : "acw");
+        return { type: "rotate", deg, dir };
+      }
+
+      function generateQuestion(stage, qNum) {
+        // Exact Progressive Gridline Schedule
+        const showGrid =
+          (stage === 1 && qNum <= 3) ||
+          (stage === 2 && (qNum <= 3 || (qNum >= 6 && qNum <= 7))) ||
+          (stage === 3 && qNum <= 5) ||
+          (stage === 4 && qNum <= 4);
+
+        for (let attempt = 0; attempt < 240; attempt++) {
+          if (stage === 1) {
+            const p = { x: randNonZero(-7, 7), y: randNonZero(-7, 7) };
+            const s = qNum <= 6 ? makeTranslate(qNum % 2 === 1, qNum % 2 === 0, false, 3) : makeTranslate(false, false, true, 3);
+            const pPrime = applyStep(p, s);
+            if (inBounds(pPrime) && !samePt(p, pPrime)) {
+              return { stage, qNum, showGrid, mode: "forward", kind: "translate", start: p, target: pPrime, steps: [s], p1: null };
+            }
+          }
+          if (stage === 2) {
+            const s = makeReflect(qNum >= 6);
+            const p = { x: randNonZero(-7, 7), y: randNonZero(-7, 7) };
+            if (s.axis === "h" && p.y === s.k) continue;
+            if (s.axis === "v" && p.x === s.h) continue;
+            const pPrime = applyStep(p, s);
+            if (inBounds(pPrime) && !samePt(p, pPrime)) {
+              return { stage, qNum, showGrid, mode: "forward", kind: "reflect", start: p, target: pPrime, steps: [s], p1: null };
+            }
+          }
+          if (stage === 3) {
+            const s = makeRotate();
+            const p = { x: randNonZero(-7, 7), y: randNonZero(-7, 7) };
+            const pPrime = applyStep(p, s);
+            if (inBounds(pPrime) && !samePt(p, pPrime)) {
+              return { stage, qNum, showGrid, mode: "forward", kind: "rotate", start: p, target: pPrime, steps: [s], p1: null };
+            }
+          }
+          if (stage === 4) {
+            if (qNum <= 7) {
+              const p = { x: randNonZero(-6, 6), y: randNonZero(-6, 6) };
+              const c = qNum % 3;
+              let s1, s2;
+              if (c === 1) { s1 = makeTranslate(false, false, false); s2 = makeReflect(false); }
+              else if (c === 2) { s1 = makeReflect(false); s2 = makeRotate(); }
+              else { s1 = makeTranslate(false, false, false); s2 = makeRotate(); }
+              const p1 = applyStep(p, s1);
+              const pPrime = applyStep(p1, s2);
+              if (inBounds(p1) && inBounds(pPrime) && !samePt(p, p1) && !samePt(p1, pPrime) && !samePt(p, pPrime)) {
+                return { stage, qNum, showGrid, mode: "forward", kind: "combined", start: p, target: pPrime, steps: [s1, s2], p1 };
+              }
+            } else {
+              const p = { x: randNonZero(-6, 6), y: randNonZero(-6, 6) };
+              const s = qNum % 3 === 0 ? makeTranslate(false, false, true) : (qNum % 3 === 1 ? makeReflect(true) : makeRotate());
+              if (s.axis === "h" && p.y === s.k) continue;
+              if (s.axis === "v" && p.x === s.h) continue;
+              const pPrime = applyStep(p, s);
+              if (inBounds(pPrime) && !samePt(p, pPrime)) {
+                // Reverse: given pPrime, find original p
+                return { stage, qNum, showGrid, mode: "reverse", kind: "reverse", start: p, target: pPrime, steps: [s], p1: null };
+              }
+            }
+          }
+        }
+        return { stage, qNum, showGrid, mode: "forward", kind: "translate", start: { x: 2, y: 1 }, target: { x: 5, y: 1 }, steps: [{ type: "translate", dx: 3, dy: 0 }], p1: null };
+      }
+
+      // ---------- TEXT FORMATTERS ----------
+      function describeStepHTML(s, lang) {
+        const t = I18N[lang];
+        if (s.type === "translate") {
+          const parts = [];
+          if (s.dx !== 0) {
+            parts.push(lang === "zh"
+              ? `${s.dx > 0 ? t.dirRight : t.dirLeft}平移 <strong>${Math.abs(s.dx)}</strong> 單位`
+              : `translated <strong>${Math.abs(s.dx)}</strong> unit(s) ${s.dx > 0 ? t.dirRight : t.dirLeft}`);
+          }
+          if (s.dy !== 0) {
+            parts.push(lang === "zh"
+              ? `${s.dy > 0 ? t.dirUp : t.dirDown}平移 <strong>${Math.abs(s.dy)}</strong> 單位`
+              : `translated <strong>${Math.abs(s.dy)}</strong> unit(s) ${s.dy > 0 ? t.dirUp : t.dirDown}`);
+          }
+          return parts.join(lang === "zh" ? "，再" : ", then ");
+        }
+        if (s.type === "reflect") {
+          if (s.axis === "x") return lang === "zh" ? `沿 <strong>${t.xAxis}</strong> 反射` : `reflected about <strong>${t.xAxis}</strong>`;
+          if (s.axis === "y") return lang === "zh" ? `沿 <strong>${t.yAxis}</strong> 反射` : `reflected about <strong>${t.yAxis}</strong>`;
+          if (s.axis === "h") {
+            return lang === "zh"
+              ? `沿通過點 <strong>${fmtPt(s.through)}</strong> 的水平線 <strong>${s.name}</strong> 反射`
+              : `reflected about the horizontal line <strong>${s.name}</strong> passing through <strong>${fmtPt(s.through)}</strong>`;
+          }
+          if (s.axis === "v") {
+            return lang === "zh"
+              ? `沿通過點 <strong>${fmtPt(s.through)}</strong> 的鉛垂線 <strong>${s.name}</strong> 反射`
+              : `reflected about the vertical line <strong>${s.name}</strong> passing through <strong>${fmtPt(s.through)}</strong>`;
+          }
+        }
+        if (s.type === "rotate") {
+          if (s.deg === 180) {
+            return lang === "zh"
+              ? `繞原點 <strong>O</strong> 旋轉 <span class="rot-badge rot-180">180°</span>`
+              : `rotated <span class="rot-badge rot-180">180°</span> about the origin <strong>O</strong>`;
+          }
+          const cls = s.dir === "cw" ? "rot-cw" : "rot-acw";
+          const lbl = s.dir === "cw" ? t.cw : t.acw;
+          return lang === "zh"
+            ? `繞原點 <strong>O</strong> <span class="rot-badge ${cls}">${lbl} ${s.deg}°</span>`
+            : `rotated <span class="rot-badge ${cls}">${s.deg}° ${lbl}</span> about the origin <strong>O</strong>`;
+        }
+        return "";
+      }
+
+      function buildQuestionHTML(q, lang) {
+        if (q.mode === "reverse") {
+          const desc = describeStepHTML(q.steps[0], lang);
+          return lang === "zh"
+            ? `已知原點 <strong>P</strong> 經 ${desc} 後得到影像 <strong>P′${fmtPt(q.target)}</strong>，求原點 <strong>P</strong> 的坐標。`
+            : `If point <strong>P</strong> is ${desc} to give image <strong>P′${fmtPt(q.target)}</strong>, find the coordinates of <strong>P</strong>.`;
+        }
+        if (q.steps.length === 1) {
+          const desc = describeStepHTML(q.steps[0], lang);
+          return lang === "zh"
+            ? `把點 <strong>P${fmtPt(q.start)}</strong> ${desc}，求影像 <strong>P′</strong> 的坐標。`
+            : `Point <strong>P${fmtPt(q.start)}</strong> is ${desc}. Find the coordinates of image <strong>P′</strong>.`;
+        }
+        const d1 = describeStepHTML(q.steps[0], lang);
+        const d2 = describeStepHTML(q.steps[1], lang);
+        return lang === "zh"
+          ? `把點 <strong>P${fmtPt(q.start)}</strong> 先 ${d1}，再 ${d2}，求最終影像 <strong>P′</strong> 的坐標。`
+          : `Point <strong>P${fmtPt(q.start)}</strong> is first ${d1}, and then ${d2}. Find the coordinates of image <strong>P′</strong>.`;
+      }
+
+      function buildHintText(q, lang) {
+        if (q.mode === "reverse") {
+          return lang === "zh"
+            ? "逆向思考提示：把變換的步驟倒過來做！例如原本向右平移，反推時就要向左平移。"
+            : "Reverse tip: Undo the transformation in the opposite direction (e.g., right becomes left, clockwise becomes anticlockwise).";
+        }
+        const s = q.steps[0];
+        if (q.steps.length === 2) {
+          return lang === "zh"
+            ? "分步提示：可以先利用上方的「免費輔助 P₁」算出第一步的中間點，再套用第二步變換。"
+            : "Step-by-step tip: Use the free P₁ helper above to find the intermediate point after Step 1, then apply Step 2.";
+        }
+        if (s.type === "translate") {
+          return lang === "zh"
+            ? "平移提示：左右平移只改變 x 坐標（右加左減）；上下平移只改變 y 坐標（上加下減）。"
+            : "Translation tip: Horizontal shifts only change x (right +, left −). Vertical shifts only change y (up +, down −).";
+        }
+        if (s.type === "reflect") {
+          if (s.axis === "x") return lang === "zh" ? "反射提示：沿 x 軸反射時，x 坐標不變，y 坐標變為相反數。" : "Reflection tip: Across the x-axis, x stays the same and y changes sign.";
+          if (s.axis === "y") return lang === "zh" ? "反射提示：沿 y 軸反射時，y 坐標不變，x 坐標變為相反數。" : "Reflection tip: Across the y-axis, y stays the same and x changes sign.";
+          return lang === "zh"
+            ? `距離法提示：先數出點 P 到直線 ${s.name} 的垂直距離 d，影像 P′ 就在直線 ${s.name} 的另一側同樣距離 d 處。`
+            : `Distance tip: Count the perpendicular distance d from P to line ${s.name}. Image P′ is at the same distance d on the opposite side.`;
+        }
+        if (s.type === "rotate") {
+          if (s.deg === 180) return lang === "zh" ? "旋轉提示：繞原點 O 旋轉 180° 時，x 與 y 坐標會同時改變正負號。" : "Rotation tip: A 180° rotation about O negates both x and y.";
+          return lang === "zh"
+            ? "旋轉提示：先從原點 O 連一條 L 型直角線到 P，再把整個 L 型轉動 90°（注意數值會對調！）。"
+            : "Rotation tip: Imagine an L-shaped guide from O to P, then turn the whole L-shape by 90° (x and y magnitudes swap!).";
+        }
+        return "";
+      }
+
+      // ---------- SMART MISCONCEPTION DIAGNOSTICS ----------
+      function diagnoseError(q, ans, lang) {
+        const expected = q.mode === "reverse" ? q.start : q.target;
+        const p = q.start;
+
+        if (q.steps.length === 2) {
+          // Check swapped order
+          const r1 = applyStep(p, q.steps[1]);
+          const swapped = applyStep(r1, q.steps[0]);
+          if (samePt(ans, swapped)) {
+            return lang === "zh" ? "變換順序做反（先後次序會影響結果）" : "Wrong transformation order";
+          }
+          return lang === "zh" ? "複合變換步驟計算錯誤" : "Combined transformation step error";
+        }
+
+        const s = q.steps[0];
+        if (q.mode === "reverse") {
+          const wrongForward = applyStep(q.target, s);
+          if (samePt(ans, wrongForward)) {
+            return lang === "zh" ? "反推原點時未有逆轉方向" : "Did not reverse direction for original point";
+          }
+          return lang === "zh" ? "逆向變換計算錯誤" : "Reverse transformation error";
+        }
+
+        if (s.type === "translate") {
+          if (ans.x === p.x - s.dx && ans.y === p.y - s.dy) {
+            return lang === "zh" ? "平移方向加減相反" : "Opposite translation direction";
+          }
+          if (ans.x === p.x + s.dy && ans.y === p.y + s.dx) {
+            return lang === "zh" ? "誤把 x 與 y 的平移量對調" : "Swapped x and y shifts";
+          }
+          return lang === "zh" ? "平移距離計算錯誤" : "Translation calculation error";
+        }
+
+        if (s.type === "reflect") {
+          if (s.axis === "x" && ans.x === -p.x && ans.y === p.y) return lang === "zh" ? "混淆反射軸（沿 x 軸誤改 x 坐標）" : "Flipped wrong axis (changed x for x-axis)";
+          if (s.axis === "y" && ans.x === p.x && ans.y === -p.y) return lang === "zh" ? "混淆反射軸（沿 y 軸誤改 y 坐標）" : "Flipped wrong axis (changed y for y-axis)";
+          if (s.axis === "h" && ans.x === p.x && ans.y === s.k) return lang === "zh" ? "停在鏡線上（距離只算了一半）" : "Stopped on mirror line";
+          if (s.axis === "v" && ans.x === s.h && ans.y === p.y) return lang === "zh" ? "停在鏡線上（距離只算了一半）" : "Stopped on mirror line";
+          return lang === "zh" ? "反射距離或方向錯誤" : "Reflection distance/axis error";
+        }
+
+        if (s.type === "rotate") {
+          if (s.deg === 180) {
+            if ((ans.x === -p.x && ans.y === p.y) || (ans.x === p.x && ans.y === -p.y)) {
+              return lang === "zh" ? "旋轉 180° 只改了其中一個坐標的正負號" : "Only negated one sign for 180°";
+            }
+          } else {
+            const oppDir = s.dir === "cw" ? "acw" : "cw";
+            if (samePt(ans, applyStep(p, { type: "rotate", deg: s.deg, dir: oppDir }))) {
+              return lang === "zh" ? "順時針／逆時針方向做反" : "Wrong rotation direction (CW vs ACW)";
+            }
+            if (Math.abs(ans.x) === Math.abs(p.x) && Math.abs(ans.y) === Math.abs(p.y)) {
+              return lang === "zh" ? "旋轉 90°/270° 忘記對調 x 與 y 數值" : "Forgot to swap |x| and |y| for 90°/270°";
+            }
+          }
+          return lang === "zh" ? "旋轉象限或正負號判斷錯誤" : "Rotation sign/quadrant error";
+        }
+
+        return lang === "zh" ? "坐標計算錯誤" : "Coordinate error";
+      }
+
+      // ---------- SVG RENDERING ----------
+      function renderBoard() {
+        const svg = $("coordSvg");
+        while (svg.firstChild) svg.removeChild(svg.firstChild);
+        const q = state.questions[state.qIndex];
+        if (!q) return;
+
+        // Defs (arrowheads)
+        const defs = el("defs", {}, svg);
+        const mkMarker = (id, color) => {
+          const m = el("marker", { id, markerWidth: "8", markerHeight: "8", refX: "6", refY: "4", orient: "auto" }, defs);
+          el("path", { d: "M0,0 L8,4 L0,8 Z", fill: color }, m);
+        };
+        mkMarker("arrAxis", "#334155");
+        mkMarker("arrSol", "#16a34a");
+        mkMarker("arrStep1", "#2563eb");
+
+        // 1. Background Gridlines (STRICT: hidden on NO-GRID questions even during hints/solutions)
+        if (q.showGrid) {
+          for (let v = MIN_C; v <= MAX_C; v++) {
+            if (v === 0) continue;
+            el("line", { x1: toSvgX(v), y1: toSvgY(MIN_C), x2: toSvgX(v), y2: toSvgY(MAX_C), stroke: "#e2e8f0", "stroke-width": "1" }, svg);
+            el("line", { x1: toSvgX(MIN_C), y1: toSvgY(v), x2: toSvgX(MAX_C), y2: toSvgY(v), stroke: "#e2e8f0", "stroke-width": "1" }, svg);
+          }
+        }
+
+        // 2. Main Axes & Arrowheads
+        el("line", { x1: toSvgX(MIN_C) - 6, y1: toSvgY(0), x2: toSvgX(MAX_C) + 14, y2: toSvgY(0), stroke: "#1e293b", "stroke-width": "2.2", "marker-end": "url(#arrAxis)" }, svg);
+        el("line", { x1: toSvgX(0), y1: toSvgY(MIN_C) + 6, x2: toSvgX(0), y2: toSvgY(MAX_C) - 14, stroke: "#1e293b", "stroke-width": "2.2", "marker-end": "url(#arrAxis)" }, svg);
+        el("text", { x: toSvgX(MAX_C) + 23, y: toSvgY(0) + 5, fill: "#0f172a", "font-size": "15", "font-weight": "800", "font-style": "italic" }, svg).textContent = "x";
+        el("text", { x: toSvgX(0), y: toSvgY(MAX_C) - 22, fill: "#0f172a", "font-size": "15", "font-weight": "800", "font-style": "italic", "text-anchor": "middle" }, svg).textContent = "y";
+
+        // 3. Crisp 1-unit tick marks + ONLY even numeric labels (-8, -6, -4, -2, 2, 4, 6, 8)
+        for (let v = MIN_C; v <= MAX_C; v++) {
+          if (v === 0) continue;
+          const isEven = v % 2 === 0;
+          const len = isEven ? 5 : 3;
+          const sw = isEven ? "1.6" : "1.1";
+          el("line", { x1: toSvgX(v), y1: toSvgY(0) - len, x2: toSvgX(v), y2: toSvgY(0) + len, stroke: "#334155", "stroke-width": sw }, svg);
+          el("line", { x1: toSvgX(0) - len, y1: toSvgY(v), x2: toSvgX(0) + len, y2: toSvgY(v), stroke: "#334155", "stroke-width": sw }, svg);
+
+          if (isEven) {
+            el("text", { x: toSvgX(v), y: toSvgY(0) + 18, fill: "#334155", "font-size": "11", "font-weight": "700", "text-anchor": "middle" }, svg).textContent = String(v);
+            el("text", { x: toSvgX(0) - 9, y: toSvgY(v) + 4, fill: "#334155", "font-size": "11", "font-weight": "700", "text-anchor": "end" }, svg).textContent = String(v);
+          }
+        }
+        // Clean origin label O in bottom-left away from ticks & -2
+        el("text", { x: toSvgX(0) - 8, y: toSvgY(0) + 17, fill: "#0f172a", "font-size": "12", "font-weight": "800", "text-anchor": "end" }, svg).textContent = "O";
+
+        // 4. Mirror line for non-axis reflection
+        q.steps.forEach((s) => {
+          if (s.type === "reflect" && (s.axis === "h" || s.axis === "v")) {
+            if (s.axis === "h") {
+              el("line", { x1: toSvgX(MIN_C), y1: toSvgY(s.k), x2: toSvgX(MAX_C), y2: toSvgY(s.k), stroke: "#db2777", "stroke-width": "2", "stroke-dasharray": "6,4" }, svg);
+              el("text", { x: toSvgX(MAX_C) - 2, y: toSvgY(s.k) - 6, fill: "#be185d", "font-size": "13", "font-weight": "800", "text-anchor": "end" }, svg).textContent = s.name;
+            } else {
+              el("line", { x1: toSvgX(s.h), y1: toSvgY(MIN_C), x2: toSvgX(s.h), y2: toSvgY(MAX_C), stroke: "#db2777", "stroke-width": "2", "stroke-dasharray": "6,4" }, svg);
+              el("text", { x: toSvgX(s.h) + 6, y: toSvgY(MAX_C) + 12, fill: "#be185d", "font-size": "13", "font-weight": "800" }, svg).textContent = s.name;
+            }
+          }
+        });
+
+        // 5. Pure Visual "Halfway" Hint (when Hint clicked, before answer submitted)
+        if (state.hintUsed && !state.answered) {
+          drawHintGuides(svg, q);
+        }
+
+        // 6. Solution geometric overlay (after answer submitted)
+        if (state.answered) {
+          drawSolutionGuides(svg, q);
+        }
+
+        // 7. Given point (P for forward, P' for reverse)
+        const given = q.mode === "reverse" ? q.target : q.start;
+        const givenLbl = q.mode === "reverse" ? `P′${fmtPt(given)}` : `P${fmtPt(given)}`;
+        drawPoint(svg, given.x, given.y, "#2563eb", givenLbl);
+
+        // 7.5. Bring hint text labels to the very top layer so nothing covers them
+        const hintLabels = svg.querySelectorAll(".hint-label-top");
+        hintLabels.forEach((lblNode) => svg.appendChild(lblNode));
+
+        // 8. Student drawing strokes layer (dimmed when answered to compare!)
+        const drawLayer = el("g", { id: "drawLayer", opacity: state.answered ? "0.35" : "1" }, svg);
+        state.strokes.forEach((st) => {
+          if (st.type === "line") {
+            el("line", {
+              x1: st.x1, y1: st.y1, x2: st.x2, y2: st.y2,
+              stroke: st.color, "stroke-width": "3", "stroke-linecap": "round"
+            }, drawLayer);
+          } else if (st.d) {
+            el("path", {
+              d: st.d, fill: "none",
+              stroke: st.color, "stroke-width": "2.6", "stroke-linecap": "round", "stroke-linejoin": "round"
+            }, drawLayer);
+          }
+        });
+      }
+
+      function drawPoint(parent, x, y, color, label) {
+        const cx = toSvgX(x);
+        const cy = toSvgY(y);
+        el("circle", { cx, cy, r: "5.5", fill: color, stroke: "#fff", "stroke-width": "1.8" }, parent);
+        if (label) {
+          // Smartly avoid y-axis when x is close to 0 on the left side
+          const placeLeft = x >= 5 || (x < 0 && x >= -2);
+          const offsetX = placeLeft ? -9 : 9;
+          const anchor = placeLeft ? "end" : "start";
+          const offsetY = y >= 7 ? 16 : -9;
+          el("text", {
+            x: cx + offsetX,
+            y: cy + offsetY,
+            fill: color,
+            "font-size": "12",
+            "font-weight": "800",
+            "text-anchor": anchor,
+            style: "paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round;"
+          }, parent).textContent = label;
+        }
+      }
+
+      function drawHintGuides(svg, q) {
+        const g = el("g", { opacity: "0.95" }, svg);
+        const defs = svg.querySelector("defs");
+        if (defs && !svg.querySelector("#arrHint")) {
+          const m = el("marker", { id: "arrHint", markerWidth: "5.5", markerHeight: "5.5", refX: "4.5", refY: "2.75", orient: "auto" }, defs);
+          el("path", { d: "M0,0 L5.5,2.75 L0,5.5 Z", fill: "#d97706" }, m);
+        }
+
+        const haloStyle = "paint-order: stroke; stroke: #ffffff; stroke-width: 4.5px; stroke-linejoin: round;";
+        const given = q.mode === "reverse" ? q.target : q.start;
+        const s = q.steps[0];
+        const gx = toSvgX(given.x);
+        const gy = toSvgY(given.y);
+
+        if (s.type === "translate") {
+          const dirX = q.mode === "reverse" ? -s.dx : s.dx;
+          const dirY = q.mode === "reverse" ? -s.dy : s.dy;
+          const useX = dirX !== 0 ? Math.sign(dirX) : 0;
+          const useY = (dirX === 0 && dirY !== 0) ? Math.sign(dirY) : 0;
+          const distVal = useX !== 0 ? Math.abs(dirX) : Math.abs(dirY);
+          const arrowLen = Math.min(2, distVal) * UNIT;
+          const tx = gx + useX * arrowLen;
+          const ty = gy - useY * arrowLen;
+
+          el("line", {
+            x1: gx, y1: gy, x2: tx, y2: ty,
+            stroke: "#d97706", "stroke-width": "2.4", "stroke-dasharray": "5,4",
+            "marker-end": "url(#arrHint)"
+          }, g);
+
+          const labelTxt = String(distVal);
+          const pPlaceLeft = given.x >= 5 || (given.x < 0 && given.x >= -2);
+          const pPlaceBelow = given.y >= 7;
+          let txMid = (gx + tx) / 2;
+          let tyMid = (gy + ty) / 2;
+          let textAnchor = "middle";
+
+          if (useX === 0) {
+            // Vertical arrow: place number on the OPPOSITE horizontal side of the P label
+            const hintOnLeft = !pPlaceLeft;
+            txMid += hintOnLeft ? -12 : 12;
+            tyMid += 4;
+            textAnchor = hintOnLeft ? "end" : "start";
+            // Avoid sitting directly on the x-axis line (y = 0)
+            if (Math.abs(tyMid - toSvgY(0)) < 12) {
+              tyMid = useY > 0 ? toSvgY(0) - 12 : toSvgY(0) + 15;
+            }
+          } else {
+            // Horizontal arrow: place number on the OPPOSITE vertical side of the P label
+            tyMid += pPlaceBelow ? -10 : 18;
+          }
+          el("text", {
+            x: txMid,
+            y: tyMid,
+            class: "hint-label-top",
+            fill: "#b45309", "font-size": "12", "font-weight": "900",
+            "text-anchor": textAnchor,
+            style: haloStyle
+          }, g).textContent = labelTxt;
+          return;
+        }
+
+        if (s.type === "reflect") {
+          let mx = gx, my = gy, d = 0, isHorizLine = false;
+          if (s.axis === "x") {
+            my = toSvgY(0); d = Math.abs(given.y); isHorizLine = true;
+            el("line", { x1: toSvgX(MIN_C) - 6, y1: my, x2: toSvgX(MAX_C) + 12, y2: my, stroke: "#d97706", "stroke-width": "4.2", "stroke-opacity": "0.5" }, g);
+          } else if (s.axis === "y") {
+            mx = toSvgX(0); d = Math.abs(given.x); isHorizLine = false;
+            el("line", { x1: mx, y1: toSvgY(MIN_C) + 6, x2: mx, y2: toSvgY(MAX_C) - 12, stroke: "#d97706", "stroke-width": "4.2", "stroke-opacity": "0.5" }, g);
+          } else if (s.axis === "h") {
+            my = toSvgY(s.k); d = Math.abs(given.y - s.k); isHorizLine = true;
+            el("line", { x1: toSvgX(MIN_C), y1: my, x2: toSvgX(MAX_C), y2: my, stroke: "#d97706", "stroke-width": "4.5", "stroke-opacity": "0.5" }, g);
+          } else if (s.axis === "v") {
+            mx = toSvgX(s.h); d = Math.abs(given.x - s.h); isHorizLine = false;
+            el("line", { x1: mx, y1: toSvgY(MIN_C), x2: mx, y2: toSvgY(MAX_C), stroke: "#d97706", "stroke-width": "4.5", "stroke-opacity": "0.5" }, g);
+          }
+
+          el("line", { x1: gx, y1: gy, x2: mx, y2: my, stroke: "#d97706", "stroke-width": "2.2", "stroke-dasharray": "5,4" }, g);
+          // Right-angle symbol ∟
+          const ra = 8;
+          const sx = isHorizLine ? (gx < mx ? 1 : -1) : (gx < mx ? -1 : 1);
+          const sy = isHorizLine ? (gy < my ? -1 : 1) : (gy < my ? 1 : -1);
+          el("path", {
+            d: `M${mx + ra * sx},${my} L${mx + ra * sx},${my + ra * sy} L${mx},${my + ra * sy}`,
+            fill: "none", stroke: "#d97706", "stroke-width": "1.8"
+          }, g);
+
+          // Place d = ... on the opposite side of the P label to avoid overlap
+          const pLabelBelow = given.y >= 7;
+          const dOffsetY = isHorizLine ? 4 : (pLabelBelow ? -10 : 17);
+          const dOffsetX = isHorizLine ? 10 : 0;
+          el("text", {
+            x: (gx + mx) / 2 + dOffsetX,
+            y: (gy + my) / 2 + dOffsetY,
+            class: "hint-label-top",
+            fill: "#b45309", "font-size": "12", "font-weight": "900",
+            "text-anchor": isHorizLine ? "start" : "middle",
+            style: haloStyle
+          }, g).textContent = `d = ${d}`;
+          return;
+        }
+
+        if (s.type === "rotate") {
+          const ox = toSvgX(0), oy = toSvgY(0);
+          // Direct dashed OP segment from origin O to given point
+          el("line", {
+            x1: ox, y1: oy, x2: gx, y2: gy,
+            stroke: "#d97706", "stroke-width": "2.2", "stroke-dasharray": "5,4"
+          }, g);
+
+          // Compact directional arc arrow placed near point P
+          const isCW = q.mode === "reverse" ? (s.dir !== "cw") : (s.dir === "cw");
+          const lbl = `${s.deg}°`;
+          const r = Math.hypot(gx - ox, gy - oy);
+          const arcR = r;
+          const a0 = Math.atan2(gy - oy, gx - ox);
+          const sweep = s.deg === 180 ? 0.65 : (isCW ? 0.45 : -0.45);
+          const a1 = a0 + sweep;
+          const ax0 = ox + Math.cos(a0) * arcR;
+          const ay0 = oy + Math.sin(a0) * arcR;
+          const ax1 = ox + Math.cos(a1) * arcR;
+          const ay1 = oy + Math.sin(a1) * arcR;
+          const sweepFlag = sweep > 0 ? 1 : 0;
+          el("path", {
+            d: `M${ax0},${ay0} A${arcR},${arcR} 0 0,${sweepFlag} ${ax1},${ay1}`,
+            fill: "none", stroke: "#d97706", "stroke-width": "2.2", "marker-end": "url(#arrHint)"
+          }, g);
+          el("text", {
+            x: ax1 + (ax1 >= ox ? 9 : -9),
+            y: ay1 + (ay1 >= oy ? 14 : -8),
+            class: "hint-label-top",
+            fill: "#b45309", "font-size": "12", "font-weight": "900",
+            "text-anchor": ax1 >= ox ? "start" : "end",
+            style: haloStyle
+          }, g).textContent = lbl;
+        }
+      }
+
+      function drawSolutionGuides(svg, q) {
+        const g = el("g", {}, svg);
+        if (q.steps.length === 1) {
+          const s = q.steps[0];
+          const p = q.start;
+          const t = q.target;
+          if (s.type === "translate") {
+            el("line", { x1: toSvgX(p.x), y1: toSvgY(p.y), x2: toSvgX(t.x), y2: toSvgY(t.y), stroke: "#16a34a", "stroke-width": "2.4", "stroke-dasharray": "5,4", "marker-end": "url(#arrSol)" }, g);
+          } else if (s.type === "reflect") {
+            el("line", { x1: toSvgX(p.x), y1: toSvgY(p.y), x2: toSvgX(t.x), y2: toSvgY(t.y), stroke: "#16a34a", "stroke-width": "2", "stroke-dasharray": "5,4" }, g);
+          } else if (s.type === "rotate") {
+            el("line", { x1: toSvgX(0), y1: toSvgY(0), x2: toSvgX(p.x), y2: toSvgY(p.y), stroke: "#94a3b8", "stroke-width": "1.6", "stroke-dasharray": "4,3" }, g);
+            el("line", { x1: toSvgX(0), y1: toSvgY(0), x2: toSvgX(t.x), y2: toSvgY(t.y), stroke: "#16a34a", "stroke-width": "2", "stroke-dasharray": "4,3" }, g);
+          }
+          if (q.mode === "reverse") {
+            drawPoint(g, p.x, p.y, "#16a34a", `P${fmtPt(p)}`);
+          } else {
+            drawPoint(g, t.x, t.y, "#16a34a", `P′${fmtPt(t)}`);
+          }
+        } else {
+          // Two-step combined
+          const p = q.start, p1 = q.p1, t = q.target;
+          el("line", { x1: toSvgX(p.x), y1: toSvgY(p.y), x2: toSvgX(p1.x), y2: toSvgY(p1.y), stroke: "#2563eb", "stroke-width": "1.8", "stroke-dasharray": "4,4", "marker-end": "url(#arrStep1)" }, g);
+          el("line", { x1: toSvgX(p1.x), y1: toSvgY(p1.y), x2: toSvgX(t.x), y2: toSvgY(t.y), stroke: "#16a34a", "stroke-width": "2.2", "stroke-dasharray": "4,4", "marker-end": "url(#arrSol)" }, g);
+          drawPoint(g, p1.x, p1.y, "#7c3aed", `P₁${fmtPt(p1)}`);
+          drawPoint(g, t.x, t.y, "#16a34a", `P′${fmtPt(t)}`);
+        }
+      }
+
+      // ---------- POINTER DRAWING & HOLD-TO-STRAIGHT-LINE ----------
+      function getSvgCoords(evt) {
+        const svg = $("coordSvg");
+        const rect = svg.getBoundingClientRect();
+        const x = (evt.clientX - rect.left) * (SVG_SIZE / rect.width);
+        const y = (evt.clientY - rect.top) * (SVG_SIZE / rect.height);
+        return { x, y };
+      }
+
+      function clearHoldTimer() {
+        if (state.holdTimer) {
+          clearTimeout(state.holdTimer);
+          state.holdTimer = null;
+        }
+      }
+
+      function setupDrawingEvents() {
+        const svg = $("coordSvg");
+
+        svg.addEventListener("pointerdown", (e) => {
+          if (!state.drawMode || state.answered) return;
+          e.preventDefault();
+          try { svg.setPointerCapture(e.pointerId); } catch (_) {}
+
+          const pt = getSvgCoords(e);
+          if (state.isEraser) {
+            // Erase nearest stroke
+            const before = state.strokes.length;
+            state.strokes = state.strokes.filter((st) => {
+              if (st.type === "line") {
+                const d = distToSegment(pt.x, pt.y, st.x1, st.y1, st.x2, st.y2);
+                return d > 16;
+              }
+              return true;
+            });
+            if (state.strokes.length === before && state.strokes.length > 0) {
+              state.strokes.pop();
+            }
+            renderBoard();
+            return;
+          }
+
+          state.lastClientX = e.clientX;
+          state.lastClientY = e.clientY;
+          const stroke = {
+            type: "path",
+            color: state.drawColor,
+            startX: pt.x, startY: pt.y,
+            endX: pt.x, endY: pt.y,
+            d: `M${pt.x.toFixed(1)},${pt.y.toFixed(1)}`
+          };
+          state.activeStroke = stroke;
+          state.strokes.push(stroke);
+          renderBoard();
+
+          scheduleHoldSnap(stroke);
+        });
+
+        svg.addEventListener("pointermove", (e) => {
+          if (!state.drawMode || !state.activeStroke || state.isEraser) return;
+          e.preventDefault();
+          const pt = getSvgCoords(e);
+          const dist = Math.hypot(e.clientX - state.lastClientX, e.clientY - state.lastClientY);
+
+          if (state.activeStroke.type === "line") {
+            const sx = toSvgX(snapHalf(fromSvgX(pt.x)));
+            const sy = toSvgY(snapHalf(fromSvgY(pt.y)));
+            state.activeStroke.x2 = sx;
+            state.activeStroke.y2 = sy;
+            renderBoard();
+            return;
+          }
+
+          state.activeStroke.endX = pt.x;
+          state.activeStroke.endY = pt.y;
+          state.activeStroke.d += ` L${pt.x.toFixed(1)},${pt.y.toFixed(1)}`;
+          renderBoard();
+
+          if (dist > 8) {
+            state.lastClientX = e.clientX;
+            state.lastClientY = e.clientY;
+            scheduleHoldSnap(state.activeStroke);
+          }
+        });
+
+        const endStroke = () => {
+          clearHoldTimer();
+          state.activeStroke = null;
+        };
+        svg.addEventListener("pointerup", endStroke);
+        svg.addEventListener("pointercancel", endStroke);
+      }
+
+      function scheduleHoldSnap(stroke) {
+        clearHoldTimer();
+        state.holdTimer = setTimeout(() => {
+          if (!state.activeStroke || state.activeStroke !== stroke) return;
+          const x1 = toSvgX(snapHalf(fromSvgX(stroke.startX)));
+          const y1 = toSvgY(snapHalf(fromSvgY(stroke.startY)));
+          const x2 = toSvgX(snapHalf(fromSvgX(stroke.endX)));
+          const y2 = toSvgY(snapHalf(fromSvgY(stroke.endY)));
+          stroke.type = "line";
+          stroke.x1 = x1; stroke.y1 = y1;
+          stroke.x2 = x2; stroke.y2 = y2;
+          sndSnap();
+          renderBoard();
+          // Brief pulse on endpoint
+          const svg = $("coordSvg");
+          el("circle", { cx: x2, cy: y2, r: "6", fill: "none", stroke: stroke.color, "stroke-width": "2.5", class: "snap-pulse" }, svg);
+        }, 450);
+      }
+
+      function distToSegment(px, py, x1, y1, x2, y2) {
+        const l2 = (x2 - x1) ** 2 + (y2 - y1) ** 2;
+        if (l2 === 0) return Math.hypot(px - x1, py - y1);
+        let t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+        t = Math.max(0, Math.min(1, t));
+        return Math.hypot(px - (x1 + t * (x2 - x1)), py - (y1 + t * (y2 - y1)));
+      }
+
+      // ---------- UI & FLOW ----------
+      function switchScreen(name) {
+        document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+        $(name).classList.add("active");
+      }
+
+      function renderHomeStages() {
+        const t = I18N[state.lang];
+        const grid = $("stagesGrid");
+        grid.innerHTML = "";
+        [1, 2, 3, 4].forEach((n) => {
+          const st = t.stages[n];
+          const card = document.createElement("div");
+          card.className = "stage-card";
+          card.innerHTML = `
+            <span class="stage-badge s${n}">${st.tag}</span>
+            <h3>${st.title}</h3>
+            <p>${st.desc}</p>
+            <div class="stage-footer">
+              <span>10 ${state.lang === "zh" ? "題" : "Q"} / 1,000 pts</span>
+              <span>${t.startBtn}</span>
+            </div>
+          `;
+          card.addEventListener("click", () => startStage(n));
+          grid.appendChild(card);
+        });
+      }
+
+      function applyLanguage() {
+        const t = I18N[state.lang];
+        $("uiAppTitle").textContent = t.appTitle;
+        $("uiSoundLabel").textContent = state.sound ? t.soundOn : t.soundOff;
+        $("btnLang").textContent = t.langToggle;
+        $("uiHeroTitle").textContent = t.heroTitle;
+        $("uiHeroDesc").textContent = t.heroDesc;
+        $("uiRulesTitle").textContent = t.rulesTitle;
+        $("uiRule1").innerHTML = t.rule1;
+        $("uiRule2").innerHTML = t.rule2;
+        $("uiRule3").innerHTML = t.rule3;
+        $("uiRule4").innerHTML = t.rule4;
+        $("uiBackHome").textContent = t.backHome;
+        $("btnModeAnswer").textContent = t.modeAnswer;
+        $("btnModeDraw").textContent = t.modeDraw;
+        $("uiDrawHint").textContent = t.drawHint;
+        $("uiP1Label").textContent = t.p1Label;
+        $("btnToggleP1").textContent = state.p1Open ? t.collapse : t.expand;
+        $("btnCheckP1").textContent = t.checkP1;
+        $("uiHintBtn").textContent = t.hintBtn;
+        $("btnSubmit").textContent = t.submit;
+        $("uiErrSummaryTitle").textContent = t.errSummaryTitle;
+        $("uiCopyBtn").textContent = t.copyBtn;
+        $("uiRetryBtn").textContent = t.retryBtn;
+        $("uiSumHomeBtn").textContent = t.sumHomeBtn;
+        $("thQ").textContent = t.thQ;
+        $("thAns").textContent = t.thAns;
+        $("thCorrect").textContent = t.thCorrect;
+        $("thPts").textContent = t.thPts;
+        $("thNote").textContent = t.thNote;
+        renderHomeStages();
+        if ($("screenGame").classList.contains("active")) {
+          updateGameUI();
+        }
+        if ($("screenSummary").classList.contains("active")) {
+          renderSummary();
+        }
+      }
+
+      function startStage(stageNum) {
+        state.stage = stageNum;
+        state.qIndex = 0;
+        state.score = 0;
+        state.results = [];
+        state.questions = [];
+        for (let i = 1; i <= TOTAL_Q; i++) {
+          state.questions.push(generateQuestion(stageNum, i));
+        }
+        loadQuestion(0);
+        switchScreen("screenGame");
+      }
+
+      function loadQuestion(idx) {
+        state.qIndex = idx;
+        state.hintUsed = false;
+        state.answered = false;
+        state.inputX = "";
+        state.inputY = "";
+        state.activeSlot = "x";
+        state.strokes = [];
+        state.p1Open = false;
+        $("hintBox") && ($("hintBox").style.display = "none");
+        $("feedbackBox").style.display = "none";
+        $("btnNext").style.display = "none";
+        $("btnHint").disabled = false;
+        $("btnSubmit").disabled = false;
+        $("p1X").value = "";
+        $("p1Y").value = "";
+        $("p1Result").textContent = "";
+        $("p1InputsWrap").style.display = "none";
+        updateGameUI();
+      }
+
+      function updateGameUI() {
+        const t = I18N[state.lang];
+        const q = state.questions[state.qIndex];
+        if (!q) return;
+
+        $("uiStagePill").textContent = `${t.stagePrefix}${q.stage}`;
+        $("uiQNumPill").textContent = t.qNum(q.qNum);
+        $("uiGridPill").textContent = q.showGrid ? t.gridOn : t.gridOff;
+        $("uiGridPill").className = `pill ${q.showGrid ? "pill-grid-on" : "pill-grid-off"}`;
+        $("uiScorePill").textContent = t.score(state.score);
+        $("questionText").innerHTML = buildQuestionHTML(q, state.lang);
+        $("uiTargetLabel").textContent = q.mode === "reverse" ? "P" : "P′";
+        $("slotX").textContent = state.inputX || "";
+        $("slotY").textContent = state.inputY || "";
+        $("slotX").classList.toggle("active", state.activeSlot === "x");
+        $("slotY").classList.toggle("active", state.activeSlot === "y");
+        $("uiLblSlotX").textContent = state.activeSlot === "x" ? t.editingX : t.editingY;
+        $("p1Box").style.display = q.steps.length === 2 ? "block" : "none";
+        $("btnToggleP1").textContent = state.p1Open ? t.collapse : t.expand;
+        $("btnNext").textContent = state.qIndex === TOTAL_Q - 1 ? t.finish : t.next;
+
+        $("btnModeAnswer").classList.toggle("active", !state.drawMode);
+        $("btnModeDraw").classList.toggle("active", state.drawMode);
+        $("svgWrapper").classList.toggle("draw-active", state.drawMode);
+
+        renderBoard();
+      }
+
+      function handleKey(k) {
+        if (state.answered) return;
+        let cur = state.activeSlot === "x" ? state.inputX : state.inputY;
+        if (k === "BACK") cur = cur.slice(0, -1);
+        else if (k === "CLR") cur = "";
+        else if (k === "NEG") cur = cur.startsWith("-") ? cur.slice(1) : (cur === "" ? "-" : "-" + cur);
+        else if (k === "SWITCH") {
+          state.activeSlot = state.activeSlot === "x" ? "y" : "x";
+          updateGameUI();
+          return;
+        } else if (k === "SUBMIT") {
+          submitAnswer();
+          return;
+        } else {
+          if (cur.replace("-", "").length < 2) cur += k;
+        }
+        if (state.activeSlot === "x") state.inputX = cur;
+        else state.inputY = cur;
+        updateGameUI();
+      }
+
+      function submitAnswer() {
+        if (state.answered) return;
+        const t = I18N[state.lang];
+        if (state.inputX === "" || state.inputX === "-" || state.inputY === "" || state.inputY === "-") {
+          showToast(t.incomplete);
+          return;
+        }
+        const q = state.questions[state.qIndex];
+        const ans = { x: parseInt(state.inputX, 10), y: parseInt(state.inputY, 10) };
+        const expected = q.mode === "reverse" ? q.start : q.target;
+        const isOk = samePt(ans, expected);
+
+        state.answered = true;
+        $("btnHint").disabled = true;
+        $("btnSubmit").disabled = true;
+        $("btnNext").style.display = "inline-flex";
+
+        const fb = $("feedbackBox");
+        fb.style.display = "block";
+
+        let pts = 0;
+        let diag = "";
+        if (isOk) {
+          pts = state.hintUsed ? 50 : 100;
+          state.score += pts;
+          sndOk();
+          fb.className = "feedback-box ok";
+          fb.innerHTML = `<div class="feedback-title">${t.correctTitle} (+${pts})</div><div>${t.ansIs}<strong>${fmtPt(expected)}</strong></div>`;
+        } else {
+          pts = 0;
+          diag = diagnoseError(q, ans, state.lang);
+          sndBad();
+          fb.className = "feedback-box bad";
+          fb.innerHTML = `<div class="feedback-title">${t.wrongTitle}</div><div>${t.ansIs}<strong>${fmtPt(expected)}</strong></div><span class="diag-tag">🔎 ${diag}</span>`;
+        }
+
+        state.results.push({
+          qNum: q.qNum,
+          ans: fmtPt(ans),
+          expected: fmtPt(expected),
+          pts,
+          hintUsed: state.hintUsed,
+          isOk,
+          diag
+        });
+
+        updateGameUI();
+      }
+
+      function renderSummary() {
+        const t = I18N[state.lang];
+        $("sumStageTag").textContent = `${t.stagePrefix}${state.stage} · ${t.stages[state.stage].title}`;
+        const stars = state.score >= 900 ? 3 : state.score >= 700 ? 2 : state.score >= 500 ? 1 : 0;
+        $("sumStars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
+        $("sumScore").textContent = `${state.score} / 1000`;
+
+        const errMap = {};
+        const tbody = $("sumTableBody");
+        tbody.innerHTML = "";
+        state.results.forEach((r) => {
+          if (!r.isOk && r.diag) errMap[r.diag] = (errMap[r.diag] || 0) + 1;
+          const tr = document.createElement("tr");
+          const note = r.isOk ? (r.hintUsed ? t.usedHint : t.firstTry) : r.diag;
+          tr.innerHTML = `<td>Q${r.qNum}</td><td>${r.ans}</td><td>${r.expected}</td><td><strong>${r.pts}</strong></td><td>${note}</td>`;
+          tbody.appendChild(tr);
+        });
+
+        const errKeys = Object.keys(errMap);
+        if (errKeys.length > 0) {
+          $("sumErrorSummary").style.display = "block";
+          const wrap = $("sumErrorChips");
+          wrap.innerHTML = "";
+          errKeys.forEach((k) => {
+            const c = document.createElement("span");
+            c.className = "error-chip";
+            c.textContent = `${k} ×${errMap[k]}`;
+            wrap.appendChild(c);
+          });
+        } else {
+          $("sumErrorSummary").style.display = "none";
+        }
+      }
+
+      function copyReport() {
+        const t = I18N[state.lang];
+        const stars = state.score >= 900 ? "★★★" : state.score >= 700 ? "★★☆" : state.score >= 500 ? "★☆☆" : "☆☆☆";
+        const lines = [
+          `【點的變換 | Transformations of Points】`,
+          `關卡/Stage: ${state.stage} (${t.stages[state.stage].title})`,
+          `分數/Score: ${state.score} / 1000 (${stars})`,
+          `---`
+        ];
+
+        state.results.forEach((r) => {
+          const mark = r.isOk ? "✅" : "❌";
+          const extra = r.isOk ? (r.hintUsed ? "[Hint]" : "[1st]") : `[${r.diag}]`;
+          lines.push(`Q${r.qNum}: ${mark} ${r.ans} (Ans: ${r.expected}) | ${r.pts}pts ${extra}`);
+        });
+
+        const txt = lines.join("\n");
+        const ta = document.createElement("textarea");
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch (_) {}
+        document.body.removeChild(ta);
+        showToast(t.copied);
+      }
+
+      // ---------- INIT EVENTS ----------
+      $("btnHomeLogo").addEventListener("click", () => switchScreen("screenHome"));
+      $("btnBackHome").addEventListener("click", () => switchScreen("screenHome"));
+      $("btnSummaryHome").addEventListener("click", () => switchScreen("screenHome"));
+      $("btnRetryStage").addEventListener("click", () => startStage(state.stage));
+      $("btnCopyReport").addEventListener("click", copyReport);
+
+      $("btnSound").addEventListener("click", () => {
+        state.sound = !state.sound;
+        $("uiSoundLabel").textContent = state.sound ? I18N[state.lang].soundOn : I18N[state.lang].soundOff;
+      });
+
+      $("btnLang").addEventListener("click", () => {
+        state.lang = state.lang === "zh" ? "en" : "zh";
+        applyLanguage();
+      });
+
+      $("btnModeAnswer").addEventListener("click", () => { state.drawMode = false; state.isEraser = false; updateGameUI(); });
+      $("btnModeDraw").addEventListener("click", () => { state.drawMode = true; state.isEraser = false; updateGameUI(); });
+      $("btnEraser").addEventListener("click", () => { state.drawMode = true; state.isEraser = true; updateGameUI(); });
+      $("btnUndo").addEventListener("click", () => { state.strokes.pop(); renderBoard(); });
+      $("btnClearDraw").addEventListener("click", () => { state.strokes = []; renderBoard(); });
+
+      document.querySelectorAll(".color-dot").forEach((dot) => {
+        dot.addEventListener("click", () => {
+          document.querySelectorAll(".color-dot").forEach((d) => d.classList.remove("active"));
+          dot.classList.add("active");
+          state.drawColor = dot.dataset.color;
+          state.drawMode = true;
+          state.isEraser = false;
+          updateGameUI();
+        });
+      });
+
+      $("slotX").addEventListener("click", () => { state.activeSlot = "x"; updateGameUI(); });
+      $("slotY").addEventListener("click", () => { state.activeSlot = "y"; updateGameUI(); });
+
+      document.querySelectorAll("#keypad .key-btn").forEach((btn) => {
+        btn.addEventListener("click", () => handleKey(btn.dataset.key));
+      });
+
+      $("btnHint").addEventListener("click", () => {
+        if (state.answered) return;
+        state.hintUsed = true;
+        $("btnHint").disabled = true;
+        renderBoard();
+      });
+
+      $("btnNext").addEventListener("click", () => {
+        if (state.qIndex < TOTAL_Q - 1) {
+          loadQuestion(state.qIndex + 1);
+        } else {
+          renderSummary();
+          switchScreen("screenSummary");
+        }
+      });
+
+      $("btnToggleP1").addEventListener("click", () => {
+        state.p1Open = !state.p1Open;
+        $("p1InputsWrap").style.display = state.p1Open ? "flex" : "none";
+        $("btnToggleP1").textContent = state.p1Open ? I18N[state.lang].collapse : I18N[state.lang].expand;
+      });
+
+      $("btnCheckP1").addEventListener("click", () => {
+        const q = state.questions[state.qIndex];
+        if (!q || !q.p1) return;
+        const x = parseInt($("p1X").value, 10);
+        const y = parseInt($("p1Y").value, 10);
+        const t = I18N[state.lang];
+        if (x === q.p1.x && y === q.p1.y) {
+          $("p1Result").textContent = t.p1Ok;
+          $("p1Result").style.color = "var(--success)";
+          sndOk();
+        } else {
+          $("p1Result").textContent = t.p1Bad;
+          $("p1Result").style.color = "var(--danger)";
+          sndBad();
+        }
+      });
+
+      setupDrawingEvents();
+      applyLanguage();
+    })();
+  </script>
+</body>
+</html>
