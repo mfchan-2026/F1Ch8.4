@@ -761,11 +761,16 @@
       font-size: 12px;
       font-weight: 800;
     }
-
-    /* Summary Screen */
-    .summary-hero {
-      text-align: center;
-      padding: 14px;
+    .mnemonic-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.45;
     }
     .stars-row {
       font-size: 38px;
@@ -1568,6 +1573,31 @@
         return lang === "zh" ? "坐標計算錯誤" : "Coordinate error";
       }
 
+      function getRotationMnemonic(q, lang) {
+        if (!q || q.steps.length !== 1 || q.steps[0].type !== "rotate") return "";
+        const s = q.steps[0];
+        const pt = q.mode === "reverse" ? q.start : q.target;
+        const sx = pt.x >= 0 ? "+" : "−";
+        const sy = pt.y >= 0 ? "+" : "−";
+        let posZh = "";
+        let posEn = "";
+        if (pt.x > 0 && pt.y > 0) { posZh = "右上方"; posEn = "top-right"; }
+        else if (pt.x < 0 && pt.y > 0) { posZh = "左上方"; posEn = "top-left"; }
+        else if (pt.x < 0 && pt.y < 0) { posZh = "左下方"; posEn = "bottom-left"; }
+        else if (pt.x > 0 && pt.y < 0) { posZh = "右下方"; posEn = "bottom-right"; }
+        else { posZh = "坐標軸上"; posEn = "on an axis"; }
+
+        const is180 = s.deg === 180;
+        if (lang === "zh") {
+          const degTxt = is180 ? "180°" : "90°/270°";
+          const swapTxt = is180 ? "不用對調" : "要對調";
+          return `💡 口訣：旋轉 ${degTxt} 時，x 與 y 數值${swapTxt}；正負號看旋轉後位置（此題在${posZh}，為 (${sx}, ${sy})）。`;
+        }
+        const degTxt = is180 ? "180°" : "90°/270°";
+        const swapTxt = is180 ? "do not swap" : "swap";
+        return `💡 Tip: For ${degTxt} rotation, ${swapTxt} x and y values; check the final position for signs (${posEn}, (${sx}, ${sy})).`;
+      }
+
       // ---------- SVG RENDERING ----------
       function renderBoard() {
         const svg = $("coordSvg");
@@ -2279,7 +2309,8 @@
             fb.innerHTML = `<div class="feedback-title">${t.correctTitle} (+${res.pts})</div><div>${t.ansIs}<strong>${res.expected}</strong></div>`;
           } else {
             fb.className = "feedback-box bad";
-            fb.innerHTML = `<div class="feedback-title">${t.wrongTitle}</div><div>${t.ansIs}<strong>${res.expected}</strong></div><span class="diag-tag">🔎 ${res.diag}</span>`;
+            const mHtml = res.mnemonic ? `<div class="mnemonic-box">${res.mnemonic}</div>` : "";
+            fb.innerHTML = `<div class="feedback-title">${t.wrongTitle}</div><div>${t.ansIs}<strong>${res.expected}</strong></div><span class="diag-tag">🔎 ${res.diag}</span>${mHtml}`;
           }
           $("btnNext").style.display = "inline-flex";
         } else {
@@ -2365,6 +2396,7 @@
 
         let pts = 0;
         let diag = "";
+        let mnemonic = "";
         if (isOk) {
           pts = state.hintUsed ? 50 : 100;
           state.score += pts;
@@ -2374,9 +2406,11 @@
         } else {
           pts = 0;
           diag = diagnoseError(q, ans, state.lang);
+          mnemonic = getRotationMnemonic(q, state.lang);
           sndBad();
           fb.className = "feedback-box bad";
-          fb.innerHTML = `<div class="feedback-title">${t.wrongTitle}</div><div>${t.ansIs}<strong>${fmtPt(expected)}</strong></div><span class="diag-tag">🔎 ${diag}</span>`;
+          const mHtml = mnemonic ? `<div class="mnemonic-box">${mnemonic}</div>` : "";
+          fb.innerHTML = `<div class="feedback-title">${t.wrongTitle}</div><div>${t.ansIs}<strong>${fmtPt(expected)}</strong></div><span class="diag-tag">🔎 ${diag}</span>${mHtml}`;
         }
         state.results[state.qIndex] = {
           qNum: q.qNum,
@@ -2386,7 +2420,8 @@
           hintUsed: state.hintUsed,
           wasFlagged: Boolean(state.qStates[state.qIndex]?.wasFlagged),
           isOk,
-          diag
+          diag,
+          mnemonic
         };
         saveCurrentQState();
 
